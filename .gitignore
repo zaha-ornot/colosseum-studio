@@ -34,8 +34,6 @@ __pycache__/
 !/build/statues_cc0.blend
 !/build/final/
 # 이용 조건을 확인하지 못한 조각상 스캔이 보이는 옛 이미지
-/docs/report/l_new_hero.jpg
-/docs/report/l_new_arch2.jpg
 *.orig
 !/CLAUDE.md
 !/requirements.txt
