@@ -1,0 +1,11 @@
+--- a/tools/statues.py
++++ b/tools/statues.py
+@@ -13,7 +13,7 @@
+ FRONT,CENTER=.10,.525      # 벽면에서 받침 앞면, 상의 중심까지(m, X)
+ NEAR=26.                   # 카메라에서 이보다 가까우면 고해상
+ SEX=dict(A="w",B="w",C="w",D="m",E="m",F="m");TWIN={"A":"C","C":"A","D":"F","F":"D"}   # statues_cc0.blend: 여 A B C, 남 D E F. 같은 몸에서 나온 두 상은 나란히 두지 않는다
+-def order(names,seed=140):
++def order(names,seed=int(os.environ.get("STATUE_SEED","1000"))):   # 1000: hero, ordini 카메라 앞의 5~7번 칸(2, 3층)에 토가상 D, F가 오지 않는 차례. 예전 차례는 140
+     """160자리(2층 80 + 3층 80)의 차례. K0~K1과 상관없이 늘 같은 자리에 같은 상.
+     규칙: 이웃한 5칸 안에 같은 상 없음(79번과 0번 사이도), 바로 위아래와 대각선도 다름, 남녀가 셋 이상 잇달지 않음, 닮은 두 상은 나란히 두지 않음. 막히면 되돌아가며 찾는다."""
+     n=len(names);t=[x.split("_")[1] for x in names];rng=np.random.default_rng(seed);W=min(5,n-1);assert n>=3,names

@@ -26,7 +26,10 @@ TL*=.45+.55*np.clip(fbm(NT,130,44)*.8+.5,0,1);TL*=1.2;TL+=.0007*fbm(NT,1.6,45)+.
 for _ in range(60):   # 마른 모래는 약 30도보다 가파르게 서지 못한다: 넘치는 만큼 흘려보낸다(검은 구멍처럼 보이던 턱을 없앤다)
     for ax in(0,1):
         d_=np.roll(TL,-1,ax)-TL;q=np.sign(d_)*np.clip(abs(d_)-.55*PT/NT,0,None)*.4;TL+=q-np.roll(q,1,ax)
-LO=gaussian_filter(TL,26,mode="wrap");HI=TL-LO;print('모래 잔굴곡 표준편차 m',HI.std().round(4),HI.min().round(4),HI.max().round(4));HI=np.where(HI<0,.011*np.tanh(HI/.011),HI);LAY=((0.,PT,1.),(.65,PT*.71,.6))   # 방향과 크기가 다른 두 겹: 되풀이가 눈에 띄지 않게
+LO=gaussian_filter(TL,26,mode="wrap");HI=TL-LO;print('모래 잔굴곡 표준편차 m',HI.std().round(4),HI.min().round(4),HI.max().round(4));HI=np.where(HI<0,.0085*np.tanh(HI/.0085),.011*np.tanh(HI/.011))
+for _ in range(60):   # 가까운 판(형상)과 먼 바닥(범프)이 같은 지도를 쓰므로 경사 제한도 지도에서 한 번에 건다
+    for ax in(0,1):d_=np.roll(HI,-1,ax)-HI;q=np.sign(d_)*np.clip(abs(d_)-.27*PT/NT,0,None)*.4;HI+=q-np.roll(q,1,ax)
+LAY=((0.,PT,1.),(.65,PT*.71,.6))   # 방향과 크기가 다른 두 겹: 되풀이가 눈에 띄지 않게
 def samp(M,x,y):
     z=0
     for a,P_,k in LAY:c,s=math.cos(a),math.sin(a);z=z+k*map_coordinates(M,[((s*x+c*y)/P_*NT-.5)%NT,((c*x-s*y)/P_*NT-.5)%NT],order=1,mode="grid-wrap")
@@ -34,7 +37,7 @@ def samp(M,x,y):
 st_=.05;gx=np.arange(-a0-1,a0+1,st_);gy=np.arange(-b0-1,b0+1,st_);GX,GY=np.meshgrid(gx,gy,indexing="ij")
 def fb(sig,seed):return gaussian_filter(np.random.default_rng(seed).normal(size=GX.shape),sig,mode="wrap")*sig*3.545
 F_=.020*fb(42,21)+.009*fb(12,22)+.0035*fb(4,23)
-dw=(1-np.sqrt((GX/a0)**2+(GY/b0)**2))*np.hypot(GX,GY);F_+=np.clip(.13+.075*fb(20,26)+.02*fb(5,27),.015,.32)*np.exp(-(np.clip(dw,0,9)/(.85+.25*np.clip(fb(30,28),-1,1.5)))**1.25)   # 벽 밑에 밀려 쌓인 모래(X)
+PH_=np.clip(.21+.15*fb(36,26)+.04*fb(9,27),.02,.52);dw=(1-np.sqrt((GX/a0)**2+(GY/b0)**2))*np.hypot(GX,GY);F_+=PH_*np.exp(-(np.clip(dw,0,9)/(.35+2.6*PH_))**1.35)   # 벽 밑에 밀려 쌓인 모래(X)
 C=(-23.6,-3.0);n=int(os.environ.get("NSAND","2800"));L=13.0;px=L/n;g=np.linspace(-L/2,L/2,n);X,Y=np.meshgrid(g,g,indexing="ij")
 ed=np.clip((L/2-np.maximum(abs(X),abs(Y)))/3.5,0,1);ed=ed*ed*(3-2*ed)
 # 모래 결의 세기: 자주 다닌 길은 밟혀 고르고, 그 사이는 거칠고, 벽 밑은 바람과 비질에 밀려 부드럽다(모두 X, 연출)
@@ -42,7 +45,7 @@ def amp_(x,y):
     n1,n2,n3,n4=[map_coordinates(q,[np.clip((x-gx[0])/st_,0,len(gx)-1),np.clip((y-gy[0])/st_,0,len(gy)-1)],order=1) for q in AF]
     d1=np.abs((y+3.6)*.94-(x+24.)*.34+1.2*n1);d2=np.abs((x+20.5)*.80+(y+1.)*.60+1.4*n1);w=(1-np.sqrt((x/a0)**2+(y/b0)**2))*np.hypot(x,y);d3=np.abs(w-3.2+.8*n1)
     g=lambda d,h,w_:1/(1+np.exp((d-h-.40*n3-.30*n4)/w_));p=1-(1-.95*g(d1,.45,.42))*(1-.75*g(d2,.30,.38))*(1-.9*g(d3,.55,.45));p=p*np.clip(.80+.30*n4+.22*n2,.25,1)
-    return np.clip((1.25+.55*n2+.22*n3)*(1-.82*p),.18,1.45)*np.clip(w/1.3,.35,1),p
+    return np.clip((1.25+.55*n2+.22*n3)*(1-.62*p),.34,1.35)*np.clip(w/1.3,.35,1),p
 AF=[fb(110,31),fb(44,32),fb(9,33),fb(20,34)]
 def grid_z(F,x,y):return map_coordinates(F,[(x-gx[0])/st_,(y-gy[0])/st_],order=1)
 A2,P2=amp_(GX,GY);F_=F_+samp(LO,GX,GY).reshape(GX.shape)*A2-.016*P2;A1,P1=amp_(X+C[0],Y+C[1]);H=map_coordinates(F_,[(X+C[0]-gx[0])/st_,(Y+C[1]-gy[0])/st_],order=3)+ed*samp(HI,X+C[0],Y+C[1])*A1
@@ -50,7 +53,19 @@ def relax(M,d,lim,n):   # 세기를 키운 뒤에도 마른 모래의 쉬는 각
     for _ in range(n):
         for ax in(0,1):q=np.diff(M,axis=ax);q=np.sign(q)*np.clip(abs(q)-lim*d,0,None)*.4;a_=[slice(None)]*2;b_=a_[:];a_[ax]=slice(None,-1);b_[ax]=slice(1,None);M[tuple(a_)]+=q;M[tuple(b_)]-=q
     return M
-H=H.astype("f");base_=gaussian_filter(H,.09/px);q=H-base_;H=base_+np.where(q<0,.006*np.tanh(q/.006),.011*np.tanh(q/.011));H=relax(H,px,.36,int(70*(n/1800)**2)+10);print("모래 최대 경사(가로, 세로)",[round(float(abs(np.diff(H,axis=k)).max()/px),2) for k in(0,1)]);del base_,q
+H=H.astype("f");
+def prints(H):   # 드문드문 남은 발자국 흔적(X, 연출): 얕고, 절반쯤은 지워졌고, 테두리가 무너졌다. 깊이 1 cm 안팎
+    r_=np.random.default_rng(77)
+    for x0,y0,hd,n_ in((-27.3,-4.55,.30,11),(-21.9,-6.2,1.95,10),(-25.2,-.6,2.75,5),(-23.4,-1.9,-.55,5)):
+        for i in range(n_):
+            hd+=r_.normal(0,.045);x0+=.68*np.cos(hd);y0+=.68*np.sin(hd);k=(1 if i%2 else -1)*.085+r_.normal(0,.015);cx,cy=x0-k*np.sin(hd),y0+k*np.cos(hd);w_=.0125*r_.choice([.25,.55,.8,1.],p=[.3,.25,.25,.2])
+            i0,j0=int((cx-C[0]+L/2)/px),int((cy-C[1]+L/2)/px);m=int(.26/px)
+            if min(i0,j0)<m or max(i0,j0)>n-m-1:continue
+            I=slice(i0-m,i0+m+1);J=slice(j0-m,j0+m+1);a=hd+(.12 if i%2 else -.12)*-1+r_.normal(0,.06);dx,dy=X[I,J]+C[0]-cx,Y[I,J]+C[1]-cy;u=dx*np.cos(a)+dy*np.sin(a);v=-dx*np.sin(a)+dy*np.cos(a);nn=gaussian_filter(r_.normal(size=u.shape),.022/px)*(.022/px)*3.545
+            q=np.minimum(((u-.055)/.085)**2+(v/.050)**2,((u+.085)/.055)**2+(v/.037)**2);q=np.minimum(q,(u/.10)**2+(v/.034)**2)+.28*nn
+            H[I,J]+=w_*(-1/(1+np.exp((q-1.)/.22))+.30*np.exp(-((q-1.9)/.6)**2))
+    return H
+H=prints(H);H=relax(H,px,.36,int(70*(n/1800)**2)+10);print("모래 최대 경사(가로, 세로)",[round(float(abs(np.diff(H,axis=k)).max()/px),2) for k in(0,1)]);
 sd_=np.maximum(abs(GX-C[0]),abs(GY-C[1]))-L/2;F_=np.where(sd_<-.10,F_-.10,F_)
 def grid_mesh(name,vx,q):
     me=bpy.data.meshes.new(name);me.vertices.add(len(vx));me.vertices.foreach_set("co",vx.astype("f").ravel());me.loops.add(q.size);me.loops.foreach_set("vertex_index",q.astype("i").ravel());me.polygons.add(len(q));me.polygons.foreach_set("loop_start",np.arange(0,q.size,4,dtype="i"));me.update(calc_edges=True);me.shade_smooth();sc.collection.objects.link(bpy.data.objects.new(name,me));return me
@@ -110,16 +125,16 @@ col=mx(rp(nz(.22,4),.35,.68),col,(.90,.87,.83,1),"MULTIPLY");col=mx(rp(nz(1.7,6)
 h1=None
 for a,P_,w_ in LAY:
     t_=mt("MULTIPLY",mt("SUBTRACT",img(hi,mapn(P0,1/P_,a)),.5),w_*HA);h1=t_ if h1 is None else mt("ADD",h1,t_)
-h1=mt("MULTIPLY",h1,N_("Attribute",attribute_name="amp").outputs["Fac"]);col=mx(rp(N_("Attribute",attribute_name="path").outputs["Fac"],.1,.9),col,(1.09,1.085,1.08,1),"MULTIPLY")   # 다져진 길은 조금 밝다(X)
+h1=mt("MULTIPLY",h1,N_("Attribute",attribute_name="amp").outputs["Fac"]);col=mx(rp(N_("Attribute",attribute_name="path").outputs["Fac"],.1,.9),col,(1.17,1.165,1.15,1),"MULTIPLY");col=mx(rp(nz(2.9,6),.36,.66),mx(1.,col,(.955,.945,.93,1),"MULTIPLY"),mx(1.,col,(1.05,1.05,1.05,1),"MULTIPLY"));col=mx(rp(nz(27,5),.36,.66),mx(1.,col,(.90,.89,.875,1),"MULTIPLY"),mx(1.,col,(1.07,1.07,1.07,1),"MULTIPLY"))   # 다져진 길은 조금 밝다(X)
 col=mx(rp(h1,-.012,.010),mx(1.,col,(.955,.945,.925,1),"MULTIPLY"),mx(1.,col,(1.03,1.03,1.03,1),"MULTIPLY"))
 sp_=N_("TexVoronoi");sp_.inputs["Scale"].default_value=520.;K(P0,sp_.inputs["Vector"]);se_=N_("SeparateColor");K(sp_.outputs["Color"],se_.inputs[0]);col=mx(.8,col,mx(se_.outputs[0],(.66,.63,.58,1),(1.34,1.33,1.30,1)),"MULTIPLY")   # 모래알마다 다른 밝기
 col=mx(rp(nz(190,3),.36,.66),mx(1.,col,(.88,.87,.85,1),"MULTIPLY"),mx(1.,col,(1.09,1.09,1.08,1),"MULTIPLY"))
-fa=N_("Attribute",attribute_name="far");col=mx(rp(nz(8,6),.33,.67),mx(1.,col,(.90,.885,.86,1),"MULTIPLY"),mx(1.,col,(1.05,1.05,1.05,1),"MULTIPLY"));nr=bump(mt("MULTIPLY",h1,mt("MULTIPLY",fa.outputs["Fac"],1.6)),1.);nr=bump(mt("MULTIPLY",nz(11,7),fa.outputs["Fac"]),.022,nr)   # 먼 곳은 비스듬히 봐서 굴곡이 서로 가리므로 범프를 조금 세게 준다
+fa=N_("Attribute",attribute_name="far");col=mx(rp(nz(8,6),.33,.67),mx(1.,col,(.90,.885,.86,1),"MULTIPLY"),mx(1.,col,(1.05,1.05,1.05,1),"MULTIPLY"));nr=bump(mt("MULTIPLY",h1,fa.outputs["Fac"]),1.);nr=bump(nz(11,7),.007,nr)   # 형상이 옅어지는 만큼만 같은 지도의 범프가 이어받는다: 어느 거리에서도 굴곡의 합이 같다
 nr=bump(mx(k_,stex("sand_03_disp",.5,0,"Non-Color"),stex("dense_sand_disp",.556,.7,"Non-Color")),.012,nr);nr=bump(nz(190,4),.0045,nr);nr=bump(se_.outputs[1],.0008,nr);finish(col,.95,nr,.2)
 for q_ in(me,m2,m3):q_.materials.append(MS)
 # ---------- 대리석: 무늬는 CC0 텍스처, 돌마다 무늬의 자리와 색조가 다르다. 석산과 무늬 종류는 추정(X)
 def marble(name,wall,tone=(1,1,1,1),aod=.10):
-    seat=name=="marble_seats"
+    seat=name=="marble_seats";vom=name=="marble_vomitoria"
     m_=begin(name);P=geo.outputs["Position"];tc=N_("Attribute",attribute_name="tc").outputs["Vector"];ra=N_("Attribute",attribute_name="rd");rd=N_("SeparateColor");K(ra.outputs["Color"],rd.inputs[0]);r1,r2,r3=rd.outputs[0],rd.outputs[1],rd.outputs[2]
     def lum(f,s,a,b):q=N_("RGBToBW");K(img(load(f"{R}/new_assets/marble/{f}_2K-JPG_Color.jpg"),mapn(tc,s)),q.inputs[0]);return rp(q.outputs[0],a,b)
     A=mx(lum("Marble012",.36,MA[0],MA[1]),(.34,.342,.34,1) if wall else (.455,.452,.440,1) if seat else (.335,.335,.330,1),(.64,.63,.605,1) if wall else (.60,.585,.55,1));B=mx(lum("Marble001",.50,MB_[0],MB_[1]),(.50,.485,.45,1) if seat else (.42,.405,.37,1),(.675,.66,.625,1) if wall else (.645,.62,.57,1))
@@ -130,7 +145,7 @@ def marble(name,wall,tone=(1,1,1,1),aod=.10):
     c0=mx(rp(nz(.7,6),.36,.70),c0,(.84,.81,.76,1),"MULTIPLY")
     sx=N_("SeparateXYZ");K(P,sx.inputs[0]);z=sx.outputs[2]
     if wall:   # 처마 밑에서 흐린 물때
-        dr=rp(nz(1.,6,mapn(tc,(5.5,.35,1.))),.50,.72);c0=mx(mt("MULTIPLY",mt("MULTIPLY",dr,rp(z,Z0+1.5,Z0+3.4)),.55),c0,(.60,.55,.47,1),"MULTIPLY")
+        dr=rp(nz(1.,6,mapn(N_("Attribute",attribute_name="tw").outputs["Vector"],(5.5,.35,1.))),.50,.72);c0=mx(mt("MULTIPLY",mt("MULTIPLY",dr,rp(z,Z0+1.5,Z0+3.4)),.55),c0,(.60,.55,.47,1),"MULTIPLY")
         e_=mt("ADD",z,mt("MULTIPLY",nz(2.6,7),-.95));low=rp(e_,Z0+.66,Z0-.10);c0=mx(mt("MULTIPLY",low,.92),c0,(.425,.328,.222,1))   # 모래가 튀고 스민 얼룩
         sp=mt("MULTIPLY",rp(nz(46,3),.56,.64),rp(z,Z0+1.5,Z0+.15));c0=mx(mt("MULTIPLY",sp,.65),c0,(.44,.34,.23,1))
     up=N_("SeparateXYZ");K(geo.outputs["Normal"],up.inputs[0]);du=mt("MULTIPLY",rp(up.outputs[2],.55,.95),rp(nz(3.2,6),.25,.70));c0=mx(mt("MULTIPLY",du,.55 if wall else .16 if seat else .42),c0,(.45,.375,.285,1))   # 윗면에 앉은 먼지
@@ -143,10 +158,12 @@ def marble(name,wall,tone=(1,1,1,1),aod=.10):
         c0=mx(mt("MULTIPLY",rp(ra.outputs["Alpha"],.95,.15),.9),c0,(.42,.40,.365,1),"MULTIPLY")   # 때가 낀 세로 이음
     if seat:   # 앞코 밑 홈과 단 밑의 고른 잿빛 그늘: 멀리서도 단의 가로줄이 돌 색보다 먼저 읽힌다(X)
         ln=mt("MULTIPLY",rp(tz,.42,.72),rp(tz,.88,.80));c0=mx(mt("MULTIPLY",ln,mt("SUBTRACT",.85,mt("MULTIPLY",st_a,.6))),c0,(.54,.53,.51,1),"MULTIPLY");c0=mx(mt("MULTIPLY",rp(tz,.16,.02),.5),c0,(.62,.61,.585,1),"MULTIPLY")
-    ao=N_("AmbientOcclusion");ao.samples=3;ao.inputs["Distance"].default_value=aod;c0=mx(rp(ao.outputs["AO"],.72,.25),c0,(.60,.53,.44,1) if wall else (.76,.74,.71,1) if seat else (.74,.69,.62,1),"MULTIPLY");c0=mx(1.,c0,tone,"MULTIPLY")
+    if vom:   # 돌마다 색을 나누고 이음에 때를 넣는다(X)
+        c0=mx(1.,c0,mx(r2,(.80,.80,.79,1),(1.08,1.08,1.075,1)),"MULTIPLY");c0=mx(mt("MULTIPLY",rp(ra.outputs["Alpha"],.85,.10),.85),c0,(.42,.405,.38,1),"MULTIPLY")
+    ao=N_("AmbientOcclusion");ao.samples=3;ao.inputs["Distance"].default_value=aod;c0=mx(rp(ao.outputs["AO"],.72,.25),c0,(.60,.53,.44,1) if wall else (.76,.74,.71,1) if seat or vom else (.74,.69,.62,1),"MULTIPLY");c0=mx(1.,c0,tone,"MULTIPLY")
     nr=bump(nz(3.,3),.006);nr=bump(nz(38,6),.0012,nr);finish(c0,rp(nz(6,5),.3,.7,.24,.46) if wall else .62,nr);return m_
 MA,MB_=(.20,.52),(.52,.80);SV_=.945
-MB,MC=marble("marble_podium",True),marble("marble_balteus",False);MD=marble("marble_seats",False,(.985,.973,.945,1),.07)   # 좌석은 사람이 닿아 조금 더 때가 탔다(X)
+MB,MC=marble("marble_podium",True),marble("marble_balteus",False);MW=marble("marble_vomitoria",False,(1.10,1.11,1.12,1),.12);MD=marble("marble_seats",False,(.985,.973,.945,1),.07)   # 좌석은 사람이 닿아 조금 더 때가 탔다(X)
 # ---------- 포디움 벽: 트래버틴 벽에 대리석판을 덮은 구성은 A(Beste & Rea, RM 128, 2022; work/research/RESEARCH2.md 5번),
 # 높이와 평면은 치수표(C), 판 나누기와 몰딩 단면, 대리석 종류는 추정(X)
 ph=V["podium_h"];tt=np.linspace(0,2*np.pi,20001);AO_,BO_=V["outer_major"]/2,V["outer_minor"]/2;DEP_=((AO_-a0)+(BO_-b0))/2   # 블록아웃과 같은 기준: 외벽 타원에서 안으로
@@ -155,19 +172,41 @@ if PODNEW:sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from pla
 def off_(a,d):return pring(AO_,BO_,a,d) if PODNEW else ((AO_-d)*np.cos(a),(BO_-d)*np.sin(a))
 qx=np.c_[off_(tt,DEP_)];ss=np.r_[0,np.cumsum(np.hypot(*np.diff(qx,axis=0).T))]
 def pe(u,o,z):u=np.asarray(u,float);a=np.interp(u%ss[-1],ss,tt);a=np.where((u>=ss[-1])&(a==0),0,a);x,y=off_(a,DEP_+o);return np.c_[x,y,np.broadcast_to(z,np.shape(u))]
+def wear_g(u,sec):return gl(u,-float(sec[:,0].max()))
 class Stones:
-    def __init__(s):s.v,s.f,s.t,s.r,s.n=[],[],[],[],0
-    def add(s,u0,u1,sec,k=4,ch=.004,w=1.,tint=None,cap=True,clean=False,uv=None,tilt=0.,ed=None,zc=None):   # 단면 sec=[(o,z)...]을 벽을 따라 뽑는다. 양 끝은 ch만큼 모를 죽인다
-        sec=np.asarray(sec,float);us=np.r_[u0,np.linspace(u0+(ed or ch),u1-(ed or ch),k),u1];nc_,ns=len(us),len(sec);O=np.repeat(sec[:,0][:,None],nc_,1);O[:,[0,-1]]-=ch;O+=np.where(O>.005,np.linspace(-tilt,tilt,nc_),0);U=np.tile(us,(ns,1));Z=np.repeat(sec[:,1][:,None],nc_,1)
+    def __init__(s):s.v,s.f,s.t,s.r,s.n=[],[],[],[],0;s.w=[]
+    def add(s,u0,u1,sec,k=4,ch=.004,w=1.,tint=None,cap=True,clean=False,uv=None,tilt=0.,ed=None,zc=None,rot=None,wear=None,dish=0.):   # 단면 sec=[(o,z)...]을 벽을 따라 뽑는다. 양 끝은 ch만큼 모를 죽인다
+        sec=np.asarray(sec,float);us=np.r_[u0,np.linspace(u0+(ed or ch),u1-(ed or ch),k),u1];us=np.unique(np.r_[us,[u0+q*(wear[0]/wear_g(u0,sec)) for q in(.12,.35,.65,1.) if wear[0]>0],[u1-q*(wear[1]/wear_g(u0,sec)) for q in(.12,.35,.65,1.) if wear[1]>0]]) if wear else us;nc_,ns=len(us),len(sec);O=np.repeat(sec[:,0][:,None],nc_,1);O[:,[0,-1]]-=ch;O+=np.where(O>.005,np.linspace(-tilt,tilt,nc_),0);U=np.tile(us,(ns,1));Z=np.repeat(sec[:,1][:,None],nc_,1)
+        if wear:   # 닳아 둥글어진 끝: 통로 쪽 모서리가 곧은 이빨로 서지 않게 한다. wear=(왼쪽, 오른쪽 반지름 m)
+            R1=[q for q in wear];L_=[(U-u0)*wear_g(u0,sec),(u1-U)*wear_g(u0,sec)]
+            for R_,D_ in zip(R1,L_):
+                if R_>0:q=np.clip(R_-D_,0,R_);q=R_-np.sqrt(np.maximum(R_*R_-q*q,0));O=O-np.where(O>sec[-1,0]+.2,q,0);Z=Z-np.where(Z>sec[:,1].max()-.05,q*.8,0)
+        if dish:Z=Z-np.where(Z>sec[:,1].max()-.02,dish*(1-((U-u0)/(u1-u0)*2-1)**2),0)   # 발에 닳아 가운데가 얕게 팬 디딤
         s.v.append(pe(U.ravel(),O.ravel(),Z.ravel()));d=np.r_[0,np.cumsum(np.hypot(*np.diff(sec,axis=0).T))];o1,o2=rng.uniform(0,9,2);fl=1 if rng.random()<.5 else -1
         if uv:o1,o2,fl=uv
         s.t.append(np.c_[((U-u0)*fl*w+o1).ravel(),(np.repeat(d[:,None],nc_,1)*w+o2).ravel(),(np.ones(U.size) if clean else ((Z-sec[:,1].min())/np.ptp(sec[:,1]) if zc is None else np.repeat(np.asarray(zc,float)[:,None],nc_,1)).ravel())]);s.r.append(np.tile(np.r_[rng.random(3) if tint is None else tint,1.],(U.size,1)))
+        if rot is not None:q=s.t[-1];c_,s_=math.cos(rot),math.sin(rot);x_,y_=q[:,0]-o1,q[:,1]-o2;q[:,0],q[:,1]=x_*c_-y_*s_+o1,x_*s_+y_*c_+o2
+        s.w.append(np.c_[U.ravel(),Z.ravel(),np.zeros(U.size)])
         if ed:s.r[-1][:,3]=np.where((U==u0)|(U==u1),0.,1.).ravel()
         i=np.arange(ns*nc_).reshape(ns,nc_)+s.n;s.f+=np.c_[i[:-1,:-1].ravel(),i[:-1,1:].ravel(),i[1:,1:].ravel(),i[1:,:-1].ravel()].tolist();s.n+=ns*nc_
         if cap:   # 옆면은 점을 따로 둬서 무늬가 늘어나지 않게 한다
-            for e_,q_ in((0,1),(-1,-1)):s.v.append(pe(U[:,e_],O[:,e_],sec[:,1]));s.t.append(np.c_[sec[:,0]*w+o1,sec[:,1]*w+o2,np.ones(ns)]);s.r.append(np.tile(np.r_[s.r[-1][0][:3],1.],(ns,1)));s.f.append((s.n+np.arange(ns)[::q_]).tolist());s.n+=ns
+            for e_,q_ in((0,1),(-1,-1)):s.v.append(pe(U[:,e_],O[:,e_],Z[:,e_]));s.w.append(np.c_[U[:,e_],sec[:,1],np.zeros(ns)]);s.t.append(np.c_[sec[:,0]*w+o1,sec[:,1]*w+o2,np.ones(ns)]);s.r.append(np.tile(np.r_[s.r[-1][0][:3],1.],(ns,1)));s.f.append((s.n+np.arange(ns)[::q_]).tolist());s.n+=ns
+    def block(s,a,b,P,d):   # 옆에서 본 모양 P(볼록)의 돌 하나. 넓은 두 면의 둘레 3.5 cm는 이음 때를 칠할 자리로 따로 둔다
+        P=np.array([p for p,q in zip(P,P[1:]+P[:1]) if abs(p[0]-q[0])+abs(p[1]-q[1])>1e-4]);n_=len(P)
+        if n_<3 or np.ptp(P[:,0])<.02 or np.ptp(P[:,1])<.02:return
+        c=P.mean(0);v=P-c;l=np.hypot(*v.T)[:,None];o=c+v*(1-np.minimum(.004/l,.3));i=c+v*(1-np.minimum(.055/l,.45));o1,o2=rng.uniform(0,9,2);t_=rng.random(3);g=rng.uniform(0,6.28);cs,sn=math.cos(g),math.sin(g)
+        for u,e_ in((a+d,1),(b+d,-1)):
+            for Q,al in((o,0.),(i,1.)):s.v.append(pe(np.full(n_,u),Q[:,0],Q[:,1]));s.t.append(np.c_[Q[:,0]*cs-Q[:,1]*sn+o1,Q[:,0]*sn+Q[:,1]*cs+o2,np.ones(n_)]);s.r.append(np.tile(np.r_[t_,al],(n_,1)));s.w.append(np.zeros((n_,3)))
+            k=np.arange(n_);k2=(k+1)%n_;s.f+=np.c_[k,k2,k2+n_,k+n_][:,::e_].__add__(s.n).tolist();s.f.append((s.n+n_+k)[::e_].tolist());s.n+=2*n_
+        k=np.arange(n_);k2=(k+1)%n_;f=s.n-4*n_;s.f+=np.c_[f+k,f+2*n_+k,f+2*n_+k2,f+k2].tolist()
+    def wipe(s,wr):   # 통로 쪽 끝에는 이음 때를 두지 않는다
+        if max(wr)>0:
+            q=s.r[-3];n_=s.t[-3][:,0].size;q=q.copy();U=s.w[-3][:,0]
+            for R_,e_ in zip(wr,(U.min(),U.max())):
+                if R_>0:q[U==e_,3]=1.
+            s.r[-3]=q
     def done(s,name,mat):
-        q=bpy.data.meshes.new(name);q.from_pydata(np.concatenate(s.v).tolist(),[],s.f);q.attributes.new("tc","FLOAT_VECTOR","POINT").data.foreach_set("vector",np.concatenate(s.t).astype("f").ravel());q.attributes.new("rd","FLOAT_COLOR","POINT").data.foreach_set("color",np.concatenate(s.r).astype("f").ravel());q.materials.append(mat);sc.collection.objects.link(bpy.data.objects.new(name,q))
+        q=bpy.data.meshes.new(name);q.from_pydata(np.concatenate(s.v).tolist(),[],s.f);q.attributes.new("tc","FLOAT_VECTOR","POINT").data.foreach_set("vector",np.concatenate(s.t).astype("f").ravel());q.attributes.new("rd","FLOAT_COLOR","POINT").data.foreach_set("color",np.concatenate(s.r).astype("f").ravel());name=="podium_est" and q.attributes.new("tw","FLOAT_VECTOR","POINT").data.foreach_set("vector",np.concatenate(s.w).astype("f").ravel());q.materials.append(mat);sc.collection.objects.link(bpy.data.objects.new(name,q))
 def arc(o0,z0,o1,z1,bulge,k=5):   # 두 점 사이의 둥근 몰딩
     t=np.linspace(0,1,k+2)[1:-1];nx,nz_=z1-z0,-(o1-o0);b=bulge*4*t*(1-t);return [(o0+(o1-o0)*q+nx*c,z0+(z1-z0)*q+nz_*c) for q,c in zip(t,b)]
 W_=Stones()
@@ -175,8 +214,8 @@ def ring(sec,Ls,gap=.0012,jit=.12,off=0.,mat=None,book=False):   # 돌 길이를
     n_=int(ss[-1]/Ls);e=(np.arange(n_+1)+off)*ss[-1]/n_;e[1:-1]+=rng.uniform(-jit,jit,n_-1)*Ls
     for i,(a,b) in enumerate(zip(e,e[1:])):
         if i%2==0:pr=(*rng.uniform(0,9,2),1);tn=rng.random(3)
-        # 짝이 되는 두 판은 한 덩이를 켜서 펼친 듯 무늬가 마주 본다(X)
-        dz=rng.normal(0,.0022 if book else .0012);(mat or W_).add(a+gap,b-gap,[(o+dz if o>.005 else o,z) for o,z in sec],**(dict(uv=(pr[0],pr[1],1) if i%2==0 else (pr[0]+pl,pr[1],-1),tint=np.clip(tn+rng.normal(0,.05,3),0,1),tilt=rng.normal(0,.0018)) if book else {}));pl=b-a
+        # 넓은 판은 저마다 다른 덩이에서 뗀 것으로 본다: 무늬의 자리, 방향(네 방향에 ±17도), 배율, 색을 따로 뽑는다. 거울 짝은 쓰지 않는다(X)
+        dz=rng.normal(0,.0022 if book else .0012);(mat or W_).add(a+gap,b-gap,[(o+dz if o>.005 else o,z) for o,z in sec],**(dict(rot=rng.integers(0,4)*np.pi/2+rng.uniform(-.3,.3),w=rng.uniform(.72,1.25),tint=rng.random(3),tilt=rng.normal(0,.0018)) if book else {}));pl=b-a
 z_=lambda q:Z0+q+(ph-3.75 if q>2 else 0)   # 띠돌부터 위는 포디움 높이를 따라 움직인다
 ring([(0,z_(-.3)),(.15,z_(-.3)),(.15,z_(.262)),(.142,z_(.27)),(0,z_(.271))],2.3)                                                        # 받침 굽
 ring([(0,z_(.273)),(.125,z_(.273))]+arc(.125,z_(.273),.125,z_(.345),.28)+[(.125,z_(.345)),(.108,z_(.347)),(.108,z_(.362))]+arc(.108,z_(.362),.062,z_(.425),-.18)+[(.062,z_(.425)),(.062,z_(.440)),(0,z_(.441))],2.3,off=.5)   # 밑 몰딩
@@ -232,11 +271,15 @@ else:
                 if dp*dq<0:k=dp/(dp-dq);Q.append((c,p[1]+(q[1]-p[1])*k))
             P=Q
         return P
-    def vwall(a,b,sec):   # 약 1 m짜리 판을 이어 세우고, 비스듬한 윗변에 조금 넓은 갓돌을 얹는다. 판과 갓돌의 크기는 X
+    def vwall(a,b,sec,VO=VO):   # 약 1 m짜리 판을 이어 세우고, 비스듬한 윗변에 조금 넓은 갓돌을 얹는다. 판과 갓돌의 크기는 X
         o0,o1=min(p[0] for p in sec),max(p[0] for p in sec);n=max(2,int(round((o1-o0)/1.05)));e=np.linspace(o0,o1,n+1);e[1:-1]+=rng.uniform(-.13,.13,n-1);w=(b-a);top=lambda o:max(p[1] for p in clip(sec,o-1e-4,o+1e-4))
         for i,(p,q) in enumerate(zip(e,e[1:])):
-            P=clip(sec,p+.002,q-.002);d=rng.uniform(-.004,.004)*w/.15
-            if len(P)>2:VO.add(a+d,b+d,P+P[:1],k=2,ch=.004)
+            P=clip(sec,p,q)
+            if len(P)<3:continue
+            z0,z1=min(c[1] for c in P),max(c[1] for c in P);m=max(1,int(round((z1-z0)/.62)));zz=np.linspace(z0,z1,m+1);zz[1:-1]+=rng.uniform(-.09,.09,m-1)
+            for c0_,c1_ in zip(zz,zz[1:]):   # 켜 높이 약 0.6 m(X)
+                q_=[(y_,x_) for x_,y_ in clip([(y_,x_) for x_,y_ in P],c0_,c1_)]
+                if len(q_)>2:VO.block(a,b,q_,rng.uniform(-.004,.004)*w/.15)
         br=sorted({o0,o1}|{p[0] for p in sec if o0+.02<p[0]<o1-.02 and abs(top(p[0])-p[1])<1e-3})
         for p,q in zip(br,br[1:]):
             m=max(1,int(round((q-p)/1.3)))
@@ -247,14 +290,14 @@ else:
         sec=[(-x,z) for x,z in cavea.side(q)]
         for e in(-1,1):a,b=sorted((q["u"]+e*q["hw"],q["u"]+e*(q["hw"]+q["hb"])));vwall(a,b,sec)
         VO.add(q["u"]-q["hw"],q["u"]+q["hw"],[(-q["xw"]+.05,q["ptop"]-.10),(-q["xw"]+.05,q["ptop"]+.004),(-q["xw"]-q["t"]-.02,q["ptop"]+.004),(-q["xw"]-q["t"]-.02,q["ptop"]-.10)],k=3,ch=0.)
-    VO.done("vomitoria_est",MC)
+    VO.done("vomitoria_est",MW)
     SH=Stones()
     for u in SHAFT:
         wf=SW/gl(u,3.);wb=BT/gl(u,3.);w=wf+wb
         SH.add(u-w,u+w,[(0,pts[0][1]),(0,FL-.03),(-.05,FL),(-xe,FL),(-xe,pts[0][1])],k=5,ch=0.)
         for q in range(1,ns_):o=-xe-(q-1)*tr_;t=FL-q*rs;SH.add(u-wf,u+wf,[(o,ZIV-.1),(o,t),(o-tr_-.03,t),(o-tr_-.03,ZIV-.1)],k=3,ch=0.)
-        for a,b in((u-w,u-wf),(u+wf,u+w)):SH.add(a,b,[(-.95,ZIV-.1),(-.95,FL+.93),(-.965,FL+.965),(-4.86,FL+2.32),(-4.95,FL+2.32),(-4.95,FL+.0),(-XE-.05,FL+.0),(-XE-.05,ZIV-.1)],k=2,ch=.004)   # 비스듬히 오르는 칸막이(그림 10)
-    SH.done("podium_stairs_est",MC)
+        for a,b in((u-w,u-wf),(u+wf,u+w)):SH.add(a,b,[(-.95,ZIV-.1),(-.95,FL-.02),(-XE-.05,FL-.02),(-XE-.05,ZIV-.1),(-.95,ZIV-.1)],k=2,ch=.004);vwall(a,b,[(-.95,FL-.02),(-.95,FL+.945),(-4.86,FL+2.30),(-4.95,FL+2.30),(-4.95,FL-.02)],SH)   # 비스듬히 오르는 칸막이(그림 10)
+    SH.done("podium_stairs_est",MW)
     for q in sc.objects:   # 넷째 회랑은 바닥에 대리석 판, 벽에 판을 고정한 꺾쇠가 남아 있다(Beste & Rea 2022 주 9): 빨간 회벽 대신 대리석
         if q.name.startswith(("inner4","vault_L1_inner4")):q.data.materials.clear();q.data.materials.append(MC)
 BK.done("cavea_core",MC)
@@ -265,7 +308,7 @@ def row(x):   # 한 줄의 좌석 구간: 출입구와 세로 계단을 뺀다. 
     c=[(q["u"],q["hw"]+q["hb"]-1e-4,0) for q in OPS if q["xs"]+.01<x<q["xw"]+q["t"]]+[(u,aw/gl(u,x),1) for u,a,b in AIS if a<x<b];c.sort();LA.clear();LA.extend((u,w) for u,w,k in c if k)
     return [(p[0]+p[1],(q[0] if q[0]>p[0] else q[0]+ss[-1])-q[1]) for p,q in zip(c,c[1:]+c[:1])]
 LA=[];ZC=[0,.06,.62,.66,.70,.76,.80,.92,.97,1.,2.]   # 단면 점마다의 자리 값
-SK,SB=.035,.075   # 통로 디딤을 좌석 앞코 선보다 낮추고 뒤로 물린 양(X): 옆 그늘이 단마다 끊기지 않고 한 줄로 이어진다
+SK,SB=.025,.075   # 통로 디딤을 좌석 앞코 선보다 낮추고 뒤로 물린 양(X): 옆 그늘이 단마다 끊기지 않고 한 줄로 이어진다
 for x,z0,z1,x2 in st:
     h=z1-z0;pod=PODNEW and x<4.8;tall=h>.6 or pod;grow=1+2*np.pi*x/ss[-1];nb=max(4,int(ss[-1]*grow/nc/(2.1 if tall else 1.55)));ns=max(2,int(round(h/.235)));aw_=0. if tall else aw/grow;nd=.055 if tall else .045;tr=(x2-x)/ns;ns=0 if tall else ns
     CA=[(a,b) for a,b in spans(x)] if pod else row(x) if PODNEW and x<38 else [(uc[k],uc[k+1]) if PODNEW else (ss[-1]*(k+.5)/nc,ss[-1]*(k+1.5)/nc) for k in range(nc)]
@@ -273,13 +316,15 @@ for x,z0,z1,x2 in st:
         new=PODNEW and not pod and x<38
         if pod or new:nb=max(1,int((cb-ca)*gl((ca+cb)/2,x)/(2.1 if pod else 1.55)))
         e_=0. if new else aw_;us_=np.linspace(ca+e_,cb-e_,nb+1);us_[1:-1]+=rng.uniform(-.28,.28,nb-1)*(us_[1]-us_[0])
-        for a,b in zip(us_,us_[1:]):
+        ae=[new and any(abs((e_+sg*w_-u_+ss[-1]/2)%ss[-1]-ss[-1]/2)<1e-3 for u_,w_ in LA) for e_,sg in((ca,-1),(cb,1))]
+        for i_,(a,b) in enumerate(zip(us_,us_[1:])):
+            wr=[rng.uniform(.05,.11) if q else 0. for q in(ae[0] and i_==0,ae[1] and i_==nb-1)]
             e,f=rng.normal(0,.0045,2);o=-x+f;t=z1+e;r_=.012*rng.uniform(.7,1.7)
-            S_.add(a+.0015,b-.0015,[(-x2-.08,z0-.06),(o-.030,z0-.06),(o-.030,t-.150)]+arc(o-.030,t-.150,o+nd-.03,t-.085,-.22,3)+[(o+nd-.03,t-.085),(o+nd-.03,t-r_),(o+nd-.03-r_*.35,t-r_*.35),(o+nd-.03-r_,t),(-x2-.08,t-.004)],k=3,ch=.006*rng.uniform(.6,1.8),ed=.024/grow,zc=ZC)
+            S_.add(a+.0015,b-.0015,[(-x2-.08,z0-.06),(o-.030,z0-.06),(o-.030,t-.150)]+arc(o-.030,t-.150,o+nd-.03,t-.085,-.22,3)+[(o+nd-.03,t-.085),(o+nd-.03,t-r_),(o+nd-.03-r_*.35,t-r_*.35),(o+nd-.03-r_,t),(-x2-.08,t-.004)],k=3,ch=.006*rng.uniform(.6,1.8),ed=.024/grow,zc=ZC,wear=wr if max(wr)>0 else None);S_.wipe(wr)
         LS=[(ca,aw_)] if not(PODNEW and x<38) else LA if ca==CA[0][0] else []
         for (sa,sw),j in [(q,j) for q in LS for j in range(ns)]:   # 첫 디딤 앞면을 좌석 앞면 선에 맞추고 단 하나를 높이와 깊이 모두 반으로 나눠 단 안에 파묻는다(C: Beste & Rea 2022 그림 10이 좌석마다 이런 반단을 그렸다).
             # 약 0.20-0.22 x 0.28-0.36 m. Beste & Rea 2022 18절이 포디움으로 오르는 계단에서 잰 디딤 0.36, 높이 0.21 m와 견줄 만하다(다른 계단이므로 C)
-            o=-x-SB-j*tr;t=z0+h*(j+1)/ns-SK;S_.add(sa-sw,sa+sw,[(-x2-.08,z0-.06),(o-.045,z0-.06),(o-.045,t-.075),(o-.004,t-.050),(o,t-.012),(o-.012,t),(-x2-.08-SB,t)],k=5,ch=0.,tint=np.r_[rng.random()*.7,2.,rng.random()],zc=[0,.1,.7,.8,.95,1.,1.6])   # 디딤도 좌석처럼 앞코와 때를 줘서 계단이 줄로 이어져 읽히게 한다(X)
+            o=-x-SB-j*tr+rng.normal(0,.009);t=z0+h*(j+1)/ns-SK+rng.normal(0,.004);S_.add(sa-sw,sa+sw,[(-x2-.08,z0-.06),(o-.045,z0-.06),(o-.045,t-.075),(o-.004,t-.050),(o,t-.012),(o-.012,t),(-x2-.08-SB,t)],k=5,ch=0.,tint=np.r_[rng.random()*.7,2.,rng.random()],zc=[0,.1,.7,.8,.95,1.,1.6],dish=rng.uniform(.004,.012))   # 디딤도 좌석처럼 앞코와 때를 줘서 계단이 줄로 이어져 읽히게 한다(X)
 S_.done("seats_est",MD)
 # 구역을 나누는 벽(높이와 두께는 단면 C)에 판과 갓돌을 입힌다. 판 나누기는 추정(X), 출입구 자리는 자료가 없어 뚫지 않음
 B_=Stones()

@@ -1,14 +1,12 @@
 """원경 재질(벽돌, 아치 벽돌, 돌, 기와, 비탈, 잎). render_looktest.py에서 분리했다.
 쓰는 법: import far_mats; FM=far_mats.far_mats(AO,BO)  -> {이름: 재질}
 근거(자세한 출처는 titus.py 머리말):
-- 벽돌 두께 3.6~4.2 cm, 길이 25~29 cm, 가로 줄눈 1.3~1.8 cm(도미티아누스 때 값, 티투스 때 두께는 3.7~4.1 cm). Van Deman 1912, 411~413쪽(원문 확인) C
-- 티투스 때 벽 표면은 베스파시아누스 때와 같고, 그때는 수평 큰벽돌 띠가 없다(같은 글 409~411쪽) -> 예전 재질의 띠를 뺐다
+- 벽돌: 두께 평균 3.9 cm(베스파시아누스, 티투스, 도미티아누스 모두), 길이 20~30 cm, 가로 이음 1.2~1.7 cm, 세로 이음 1 cm 조금 못 됨. Van Deman 1912, 408~413쪽(글자판 확인). 이 벽을 잰 값은 아니므로 C
+- 플라비우스 때는 수평 큰벽돌 띠가 없다(409쪽, 도미티아누스 때 처음) -> 띠를 넣지 않는다. 색은 줄무늬와 얼룩이 거의 없다(409쪽) -> 가로로 늘인 색 무늬를 쓰지 않는다
 - 색: 네로 때 벽돌은 "붉은 노랑에서 노란 빨강, 얼룩지고 줄무늬"(406쪽), 아치용 큰 벽돌(bipedales)은 밝은 노랑(406, 417쪽) C
 - 색의 수치, 얼룩의 크기와 세기, 비계 구멍 간격은 X(추정)
 공기 원근: Koschmieder 식, 대비 2%가 남는 거리(시정)=3.91*k. 시정 15 km(맑은 날, X) -> k=3800 m, 120 m에서 약 3%."""
 import bpy,os
-SCAN=os.environ.get("BRICKSCAN","1")=="1";SCANDIR=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+"/new_assets/church_bricks_03";SCANK=(3.383,5.129,7.166,1)   # 스캔 평균색의 역수
-WB=float(os.environ.get('WALLBAND','1'))   # 켜 묶음 색 차이의 세기
 K=float(os.environ.get("HAZEK","3800" if os.environ.get("CITY","0")=="1" else "150"));HZ=(.62,.74,.86,1)
 def nodes(m):m.use_nodes=True;T=m.node_tree;T.nodes.clear();return T
 def N(T,k,**kw):
@@ -94,52 +92,48 @@ def rust():
     b=hazy(T,c);b.inputs["Metallic"].default_value=.25;b.inputs["Roughness"].default_value=.68;b.inputs["Specular IOR Level"].default_value=.5;bp=N(T,"Bump");bp.inputs["Distance"].default_value=1.;L(M(T,"ADD",M(T,"MULTIPLY",a,.004),M(T,"MULTIPLY",f,.0012)),bp.inputs["Height"]);L(bp.outputs[0],b.inputs["Normal"]);return m
 def wall_far():
     m=bpy.data.materials.new("X_wall");T=nodes(m);hazy(T,mix(T,"MIX",rp(T,nz(T,.5),.4,.65),(.62,.52,.38,1),(.45,.34,.24,1)));return m
+def pxang():
+    """화면 한 점의 각도(rad). 벽돌 켜가 한 점보다 작아지는 거리를 알아내는 데 쓴다"""
+    import sys
+    c=bpy.context.scene.camera
+    try:w=float(os.environ.get("FARW") or next(a for a in sys.argv[1:] if a.isdigit()))
+    except StopIteration:w=1100.
+    return 36./((c.data.lens if c else 28.)*w)
+ROW=.0535;BRK=((.315,.145,.082),(.385,.205,.115),(.450,.280,.165));MOR=(.43,.345,.255)   # 두께 3.9 + 이음 1.45 cm
 def brick(name="X_brick",arch=False):
-    """좌표는 titus.py가 만든 UV(미터): u는 벽을 따라, v는 높이. 아치 고리는 u가 호 길이, v가 반지름 방향"""
-    m=bpy.data.materials.new(name);T=nodes(m);L=T.links.new;uv=N(T,"UVMap",uv_map="wall").outputs[0];sx=N(T,"SeparateXYZ");L(uv,sx.inputs[0]);u,v=sx.outputs[0],sx.outputs[1];tone=N(T,"Attribute",attribute_name="tone").outputs["Fac"];pz=N(T,"SeparateXYZ");L(N(T,"NewGeometry").outputs["Position"],pz.inputs[0])
-    bk=N(T,"TexBrick",offset=.5)
-    for k,x in(("Scale",1.),("Brick Width",.60 if arch else .28),("Row Height",.055),("Mortar Size",.0075),("Mortar Smooth",.2),("Bias",.0),("Color1",(.2,.2,.2,1)),("Color2",(.8,.8,.8,1)),("Mortar",(.5,.5,.5,1))):bk.inputs[k].default_value=x
-    if arch:sw=N(T,"CombineXYZ");L(v,sw.inputs[0]);L(u,sw.inputs[1]);L(sw.outputs[0],bk.inputs["Vector"])
-    else:L(uv,bk.inputs["Vector"])
-    one=N(T,"RGBToBW");L(bk.outputs["Color"],one.inputs[0])
-    if arch:c=mix(T,"MIX",one.outputs[0],(.43,.295,.160,1),(.565,.42,.245,1));c=mix(T,"MIX",M(T,"MULTIPLY",rp(T,nz(T,.8,4,uv),.45,.6),.6),c,(.40,.21,.12,1))
-    else:
-        # 벽돌 묶음마다 다른 색: 가로로 긴 줄무늬(가마와 재활용 벽돌의 섞임)
-        b2=N(T,"TexBrick",offset=.37,offset_frequency=2,squash=.7,squash_frequency=3)
-        for k,x in(("Scale",1.),("Brick Width",1.25),("Row Height",.165),("Mortar Size",0.),("Color1",(0,0,0,1)),("Color2",(1,1,1,1)),("Mortar",(.5,.5,.5,1))):b2.inputs[k].default_value=x
-        L(uv,b2.inputs["Vector"]);w4=N(T,"RGBToBW");L(b2.outputs["Color"],w4.inputs[0]);s1=M(T,"ADD",M(T,"MULTIPLY",nz(T,1.,6,uv,(6.,8.,1),.75),.55),M(T,"MULTIPLY",w4.outputs[0],.16));s2=nz(T,1.,4,uv,(.38,.85,1),.66);t=M(T,"ADD",M(T,"ADD",M(T,"MULTIPLY",one.outputs[0],.55),.065),M(T,"ADD",M(T,"MULTIPLY",s1,1.25),M(T,"MULTIPLY",M(T,"SUBTRACT",s2,.12),.90)))
-        rd=N(T,"ValToRGB");e=rd.color_ramp.elements;e[0].position=.70/1.6;e[0].color=(.195,.105,.068,1);e[1].position=1.42/1.6;e[1].color=(.525,.385,.250,1);q=e.new(.98/1.6);q.color=(.365,.210,.128,1);q=e.new(1.18/1.6);q.color=(.440,.285,.177,1);L(M(T,"DIVIDE",t,1.6),rd.inputs[0]);c=rd.outputs[0]
-        # 하루 작업 구획: 비계 단(약 1.4 m, X)과 길이 4~9 m로 나뉜 색 차이
-        lift=M(T,"FLOOR",M(T,"DIVIDE",M(T,"MULTIPLY_ADD",nz(T,.13,2,uv),.5,v),1.42));wn=N(T,"TexWhiteNoise",noise_dimensions="1D");L(lift,wn.inputs["W"]);seg=M(T,"FLOOR",M(T,"DIVIDE",M(T,"MULTIPLY_ADD",wn.outputs["Value"],9.,M(T,"MULTIPLY_ADD",nz(T,.8,3,uv),.7,u)),6.4));cx=N(T,"CombineXYZ");L(lift,cx.inputs[0]);L(seg,cx.inputs[1]);w2=N(T,"TexWhiteNoise",noise_dimensions="3D");L(cx.outputs[0],w2.inputs["Vector"]);c=mix(T,"MULTIPLY",.8,c,mix(T,"MIX",w2.outputs["Value"],(.62,.58,.60,1),(1.32,1.29,1.22,1)))
-        # 켜 묶음: 벽돌 묶음(가마, 해체한 기와)이 바뀔 때마다 4켜, 9켜 단위로 색이 바뀐다. 해가 정면이라 그림자가 없을 때도 읽히도록 색 자체의 차이로 준다(정도는 X)
-        jw=N(T,"TexWhiteNoise",noise_dimensions="1D");L(M(T,"FLOOR",M(T,"DIVIDE",v,.055)),jw.inputs["W"]);jag=jw.outputs["Value"]   # 켜마다 끝이 들쭉날쭉
-        def band(rows,ln,off,sd):
-            wob=M(T,"MULTIPLY_ADD",nz(T,.25,2,uv),.05,v);r_=M(T,"FLOOR",M(T,"DIVIDE",wob,rows*.055));a_=N(T,"TexWhiteNoise",noise_dimensions="1D");L(M(T,"ADD",r_,sd),a_.inputs["W"]);x_=M(T,"DIVIDE",M(T,"MULTIPLY_ADD",a_.outputs["Value"],off,M(T,"MULTIPLY_ADD",nz(T,.9,3,uv),1.0,M(T,"MULTIPLY_ADD",jag,.34*ln,u))),ln);cc=N(T,"CombineXYZ");L(r_,cc.inputs[0]);L(M(T,"FLOOR",x_),cc.inputs[1]);cc.inputs[2].default_value=sd;w_=N(T,"TexWhiteNoise",noise_dimensions="3D");L(cc.outputs[0],w_.inputs["Vector"]);s_=N(T,"SeparateColor");L(w_.outputs["Color"],s_.inputs[0]);return s_.outputs
-        b4=band(5,1.5,7.,3.);b9=band(13,3.1,11.,9.);b1=band(2,.55,5.,17.)
-        c=mix(T,"MULTIPLY",WB*.62,c,mix(T,"MIX",b4[0],(.64,.62,.62,1),(1.32,1.32,1.28,1)));c=mix(T,"MULTIPLY",WB*.75,c,mix(T,"MIX",b9[0],(.66,.64,.64,1),(1.26,1.27,1.22,1)));c=mix(T,"MULTIPLY",WB*.30,c,mix(T,"MIX",b1[0],(.60,.58,.57,1),(1.38,1.38,1.34,1)))
-        c=mix(T,"MIX",M(T,"MULTIPLY",M(T,"GREATER_THAN",b4[1],.88),WB*.32),c,(.56,.42,.27,1));c=mix(T,"MIX",M(T,"MULTIPLY",M(T,"GREATER_THAN",b9[1],.88),WB*.45),c,(.27,.150,.105,1))
-        # 크고 불규칙한 보수 자리: 더 노랗거나 더 어두운 벽돌
-        r1=rp(T,nz(T,.16,7,uv,(1,1.5,1),.6),.60,.625);c=mix(T,"MIX",M(T,"MULTIPLY",r1,.85),c,(.47,.33,.205,1));r2=rp(T,nz(T,.21,7,uv,(1.3,1,1),.6),.63,.65);c=mix(T,"MIX",M(T,"MULTIPLY",r2,.7),c,(.245,.135,.09,1))
-        c=mix(T,"MULTIPLY",1.,c,mix(T,"MIX",tone,(.62,.60,.60,1),(1.38,1.36,1.30,1)))
-        # 비계 구멍: 일부만 열려 있고 줄이 흐트러짐(간격 X)
-        cell=N(T,"CombineXYZ");L(M(T,"FLOOR",M(T,"DIVIDE",u,2.6)),cell.inputs[0]);L(M(T,"FLOOR",M(T,"DIVIDE",v,1.42)),cell.inputs[1]);w3=N(T,"TexWhiteNoise",noise_dimensions="3D");L(cell.outputs[0],w3.inputs["Vector"]);wc=N(T,"SeparateColor");L(w3.outputs["Color"],wc.inputs[0])
-        def at(x,p,c0,w):return M(T,"LESS_THAN",M(T,"ABSOLUTE",M(T,"SUBTRACT",M(T,"MULTIPLY",M(T,"FRACT",M(T,"DIVIDE",x,p)),p),c0)),w)
-        ho=M(T,"MULTIPLY",M(T,"MULTIPLY",at(u,2.6,M(T,"MULTIPLY_ADD",wc.outputs[0],.45,1.05),.08),at(v,1.42,M(T,"MULTIPLY_ADD",wc.outputs[1],.05,.62),.08)),M(T,"LESS_THAN",wc.outputs[2],M(T,"MULTIPLY",rp(T,nz(T,.11,3,uv),.36,.58),.85)));c=mix(T,"MIX",M(T,"MULTIPLY",ho,.8),c,(.035,.025,.02,1))
-        if SCAN:   # 스캔 벽돌(CC0, 평균색으로 나누어 결만 씀). 두 벌을 어긋나게 섞어 반복을 감춘다
-            def tx(f,ox,oy):
-                mp=N(T,"Mapping");mp.inputs["Scale"].default_value=(1/2.58,1/1.84,1);mp.inputs["Location"].default_value=(ox,oy,0);L(uv,mp.inputs[0]);i=N(T,"TexImage");i.image=bpy.data.images.load(f"{SCANDIR}/church_bricks_03_{f}_2k.jpg",check_existing=True);i.image.colorspace_settings.name="sRGB" if f=="diff" else "Non-Color";L(mp.outputs[0],i.inputs[0]);return i.outputs[0]
-            fs=rp(T,nz(T,.7,4,uv),.46,.54);sc_=mix(T,"MIX",fs,tx("diff",0,0),tx("diff",.37,.5));c=mix(T,"MULTIPLY",.85,c,mix(T,"MULTIPLY",1.,sc_,SCANK));dh=N(T,"RGBToBW");L(mix(T,"MIX",fs,tx("disp",0,0),tx("disp",.37,.5)),dh.inputs[0]);SH=dh.outputs[0]
-    # 줄눈과 석회 앙금, 물때, 그을음
-    c=mix(T,"MIX",M(T,"MULTIPLY",bk.outputs["Fac"],.55 if arch or not SCAN else 0.),c,(.40,.33,.25,1));c=mix(T,"MIX",M(T,"MULTIPLY",rp(T,nz(T,1.6,8,uv,None,.68),.54,.74),.30),c,(.47,.36,.25,1))
-    if not arch:   # 처마 밑 빗물 자국: 갓돌 이음에서 시작해 길이가 제각각인 어두운 줄과 석회 줄
-        dn=M(T,"SUBTRACT",17.35,v);wu=N(T,"CombineXYZ");L(M(T,"MULTIPLY_ADD",nz(T,.9,3,uv),.35,u),wu.inputs[0]);L(M(T,"MULTIPLY",v,.05),wu.inputs[1]);kd=nz(T,2.1,4,wu.outputs[0],None,.62);ln=nz(T,.55,3,wu.outputs[0]);reach=M(T,"MULTIPLY_ADD",rp(T,ln,.36,.68),9.5,.5);fade=rp(T,M(T,"DIVIDE",dn,reach),1.,.05);on_=M(T,"MULTIPLY",M(T,"GREATER_THAN",dn,-.4),fade)
-        c=mix(T,"MULTIPLY",M(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,kd,.47,.62),on_),.78),c,(.36,.35,.345,1));c=mix(T,"MIX",M(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,kd,.40,.33),on_),.42),c,(.62,.54,.43,1))
-        c=mix(T,"MULTIPLY",M(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,dn,1.3,.0),M(T,"GREATER_THAN",dn,-.4)),.5),c,(.45,.41,.38,1))
-    ru=M(T,"MULTIPLY",rp(T,nz(T,1.,7,uv,(1.7,.085,1),.65),.50,.70),rp(T,nz(T,.09,3,uv),.40,.58));c=mix(T,"MULTIPLY",M(T,"MULTIPLY",M(T,"MULTIPLY",ru,M(T,"MULTIPLY_ADD",rp(T,pz.outputs[2],8.,17.5),.85,.15)),.62),c,(.42,.40,.39,1))
-    c=mix(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,nz(T,.55,8,uv,None,.66),.46,.66),.55),c,(.62,.57,.53,1))
-    ao=N(T,"AmbientOcclusion",samples=3);ao.inputs["Distance"].default_value=1.6;c=mix(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,ao.outputs["AO"],.95,.35),.55),c,(.45,.41,.38,1))
-    base=M(T,"MULTIPLY",rp(T,M(T,"MULTIPLY_ADD",nz(T,.5,6,uv),2.6,pz.outputs[2]),3.0,.9),.72);c=mix(T,"MIX",base,c,mix(T,"MIX",rp(T,nz(T,1.9,7,uv),.38,.62),(.150,.112,.080,1),(.33,.255,.175,1)))
-    b=hazy(T,c);h=M(T,"ADD",M(T,"MULTIPLY",bk.outputs["Fac"],-.012) if arch or not SCAN else M(T,"MULTIPLY",SH,.022),M(T,"MULTIPLY",nz(T,2.4,9,uv,(1,2.2,1),.7),.075));h=M(T,"ADD",h,M(T,"MULTIPLY",nz(T,.35,4,uv),.26));bp=N(T,"Bump");bp.inputs["Distance"].default_value=1.;L(h,bp.inputs["Height"]);L(bp.outputs[0],b.inputs["Normal"]);return m
+    """플라비우스 때의 삼각 벽돌 치장(Van Deman 1912, AJA 16, 408~411쪽, 글자판 확인, C):
+     두께 평균 3.9 cm(베스파시아누스와 티투스 모두), 보이는 길이 20~30 cm, 가로 이음 1.2~1.7 cm(긁어 넣음), 세로 이음 1 cm 조금 못 됨, 티투스 때는 이음 폭이 고르지 않고 옛 벽돌이 더 섞임.
+     색은 붉은 노랑~누런 빨강이고 네로 때 같은 줄무늬와 얼룩은 거의 없음, 큰벽돌 띠는 없음. Middleton 1892 I 61쪽 표도 두께 약 1.5인치.
+    이 벽 자체를 잰 값은 아니다. 색의 수치, 때, 보수, 비계 단은 X.
+    좌표는 titus.py가 만든 UV(미터). 켜가 화면 한 점보다 작아지는 거리에서는 무늬와 요철을 평균색으로 거둔다(mip과 같은 뜻). 'patch','crv','sec'는 옹벽 실제 굴곡 메시의 속성(없으면 0)"""
+    m=bpy.data.materials.new(name);T=nodes(m);L=T.links.new;uv=N(T,"UVMap",uv_map="wall").outputs[0];sx=N(T,"SeparateXYZ");L(uv,sx.inputs[0]);u,v=sx.outputs[0],sx.outputs[1]
+    if arch:u,v=v,u
+    at=lambda n:N(T,"Attribute",attribute_name=n).outputs["Fac"];tone=at("tone");patch=at("patch");crv=at("crv");sec=at("sec");pz=N(T,"SeparateXYZ");L(N(T,"NewGeometry").outputs["Position"],pz.inputs[0]);BL=.59 if arch else .25
+    d0=ROW/pxang();vd=N(T,"CameraData").outputs["View Distance"];far=rp(T,vd,d0*.9,d0*2.4);near=M(T,"SUBTRACT",1.,far)      # 켜 하나가 약 1.1점일 때부터 거두기 시작해 0.4점에서 끝난다
+    def wn(x,y,sd):c=N(T,"CombineXYZ");L(x,c.inputs[0]);L(y,c.inputs[1]);c.inputs[2].default_value=sd;w=N(T,"TexWhiteNoise",noise_dimensions="3D");L(c.outputs[0],w.inputs["Vector"]);return w
+    vv=M(T,"DIVIDE",M(T,"MULTIPLY_ADD",nz(T,.8,2,uv),.018,v),ROW);r=M(T,"FLOOR",vv);fv=M(T,"SUBTRACT",vv,r);ro=N(T,"TexWhiteNoise",noise_dimensions="1D");L(r,ro.inputs["W"]);rs=N(T,"SeparateColor");L(ro.outputs["Color"],rs.inputs[0])
+    x=M(T,"ADD",M(T,"DIVIDE",u,BL),M(T,"MULTIPLY",rs.outputs[0],7.));bd=M(T,"FLOOR",M(T,"ADD",x,.5));pos=M(T,"ADD",bd,M(T,"MULTIPLY_ADD",wn(bd,r,3.).outputs["Value"],.40,-.20));idb=M(T,"SUBTRACT",bd,M(T,"LESS_THAN",x,pos));idc=N(T,"SeparateColor");L(wn(idb,r,11.).outputs["Color"],idc.inputs[0])
+    ex=M(T,"MULTIPLY",M(T,"ABSOLUTE",M(T,"SUBTRACT",x,pos)),BL);ey=M(T,"MULTIPLY",M(T,"MINIMUM",fv,M(T,"SUBTRACT",1.,fv)),ROW);rg=M(T,"MULTIPLY_ADD",nz(T,55.,3,uv),.005,-.0025)
+    hj=M(T,"MULTIPLY_ADD",rs.outputs[1],.0025,.0060);jy=rp(T,M(T,"SUBTRACT",M(T,"ADD",ey,rg),hj),-.0010,.0022);jx=rp(T,M(T,"ADD",ex,rg),.0032,.0062);bk=M(T,"MULTIPLY",jy,jx)      # 1 = 벽돌, 0 = 이음
+    rd=N(T,"ValToRGB");e=rd.color_ramp.elements;e[0].color=(*BRK[0],1);e[1].color=(*BRK[2],1);q=e.new(.5);q.color=(*BRK[1],1);L(M(T,"MULTIPLY_ADD",M(T,"SUBTRACT",idc.outputs[0],.5),.85,.5),rd.inputs[0]);c=rd.outputs[0]
+    c=mix(T,"MULTIPLY",.8,c,mix(T,"MIX",nz(T,26.,6,uv,None,.68),(.62,.60,.58,1),(1.38,1.40,1.42,1)));old=M(T,"GREATER_THAN",idc.outputs[1],.91);c=mix(T,"MIX",M(T,"MULTIPLY",old,.8),c,mix(T,"MIX",idc.outputs[2],(.20,.105,.075,1),(.50,.365,.21,1)))
+    mc=mix(T,"MIX",nz(T,18.,5,uv),(MOR[0]*.42,MOR[1]*.40,MOR[2]*.38,1),(MOR[0]*.80,MOR[1]*.79,MOR[2]*.78,1));c=mix(T,"MIX",bk,mc,c)   # 이음은 긁어 넣어 그늘진다
+    me=tuple(.69*(BRK[0][i]+2*BRK[1][i]+BRK[2][i])/4*.98+.31*MOR[i]*.60 for i in range(3));c=mix(T,"MIX",far,c,(*me,1))
+    # 벽돌 몇 장 크기의 잔 얼룩: 켜가 사라진 뒤에도 남는 벽돌벽의 거친 결. 가로세로 비는 실제 벽돌 묶음 정도(1.5:1)
+    c=mix(T,"MULTIPLY",.8,c,mix(T,"MIX",rp(T,nz(T,3.4,7,uv,(.8,1.2,1),.78),.33,.67),(.66,.63,.61,1),(1.32,1.34,1.36,1)))
+    # 벽돌보다 큰 색 변화: 방향이 없는 얼룩만(가로 늘임 없음). 정면 해에서도 남는 색 자체의 차이
+    c=mix(T,"MULTIPLY",.55,c,mix(T,"MIX",rp(T,nz(T,.21,6,uv,None,.60),.33,.67),(.72,.68,.66,1),(1.22,1.24,1.25,1)));c=mix(T,"MULTIPLY",.34,c,mix(T,"MIX",rp(T,nz(T,.95,7,uv,None,.70),.34,.66),(.74,.71,.69,1),(1.22,1.23,1.24,1)))
+    c=mix(T,"MULTIPLY",.55,c,mix(T,"MIX",tone,(.66,.64,.63,1),(1.32,1.31,1.28,1)))
+    c=mix(T,"MULTIPLY",1.,c,mix(T,"MIX",M(T,"MULTIPLY_ADD",sec,.5,.5),(.80,.785,.78,1),(1.20,1.205,1.20,1)))                                              # 작업 구획
+    c=mix(T,"MIX",M(T,"MULTIPLY",rp(T,patch,.05,.5),.55),c,mix(T,"MULTIPLY",1.,c,(1.22,1.33,1.42,1)));c=mix(T,"MIX",M(T,"MULTIPLY",rp(T,patch,-.05,-.5),.38),c,mix(T,"MULTIPLY",1.,c,(.70,.66,.65,1)))   # 보수: 밝은 새 벽돌, 어두운 옛 벽돌
+    c=mix(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,crv,-.08,-.75),.62),c,(.44,.40,.37,1));c=mix(T,"MIX",M(T,"MULTIPLY",rp(T,crv,.15,.9),.22),c,(.56,.43,.30,1))         # 들어간 자리는 때, 나온 자리는 씻겨 밝음
+    li=rp(T,nz(T,.42,8,uv,None,.70),.56,.70);c=mix(T,"MIX",M(T,"MULTIPLY",li,.34),c,(.50,.40,.29,1))                                                      # 석회 앙금
+    if not arch:   # 처마 밑 물자국: 갓돌 이음에서 시작해 길이가 제각각인 어두운 줄과 석회 줄
+        dn=M(T,"SUBTRACT",17.35,v);on0=M(T,"GREATER_THAN",dn,-.4);wu=N(T,"CombineXYZ");L(M(T,"MULTIPLY_ADD",nz(T,.9,3,uv),.35,u),wu.inputs[0]);L(M(T,"MULTIPLY",v,.05),wu.inputs[1]);kd=nz(T,1.5,5,wu.outputs[0],None,.66);ln=nz(T,.45,3,wu.outputs[0]);reach=M(T,"MULTIPLY_ADD",rp(T,ln,.36,.66),9.0,.6);fade=M(T,"MULTIPLY",on0,rp(T,M(T,"DIVIDE",dn,reach),1.,.0))
+        c=mix(T,"MULTIPLY",M(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,kd,.46,.63),fade),.85),c,(.31,.30,.295,1));c=mix(T,"MIX",M(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,kd,.41,.33),fade),.42),c,(.60,.51,.40,1));c=mix(T,"MULTIPLY",M(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,dn,1.2,.0),on0),.5),c,(.45,.41,.38,1))
+    ao=N(T,"AmbientOcclusion",samples=3);ao.inputs["Distance"].default_value=.9;c=mix(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,ao.outputs["AO"],.95,.35),.6),c,(.42,.38,.35,1))
+    base=M(T,"MULTIPLY",rp(T,M(T,"MULTIPLY_ADD",nz(T,.5,7,uv,None,.62),2.6,pz.outputs[2]),2.9,.7),.70);c=mix(T,"MIX",base,c,mix(T,"MIX",rp(T,nz(T,1.9,7,uv),.38,.62),(.150,.112,.080,1),(.33,.255,.175,1)))
+    b=hazy(T,c);h=M(T,"ADD",M(T,"MULTIPLY",M(T,"ADD",M(T,"MULTIPLY",bk,.0065),M(T,"ADD",M(T,"MULTIPLY",idc.outputs[2],.0025),M(T,"MULTIPLY",nz(T,60.,5,uv,None,.6),.0022))),near),M(T,"ADD",M(T,"MULTIPLY",nz(T,1.3,7,uv,None,.60),.050),M(T,"MULTIPLY",nz(T,.35,4,uv),.12)));bp=N(T,"Bump");bp.inputs["Distance"].default_value=1.;L(h,bp.inputs["Height"]);L(bp.outputs[0],b.inputs["Normal"]);b.inputs["Roughness"].default_value=.92;return m
 def stone():
     m=bpy.data.materials.new("X_stone");T=nodes(m);L=T.links.new;isl=N(T,"NewGeometry").outputs["Random Per Island"];c=mix(T,"MIX",isl,(.47,.40,.305,1),(.68,.605,.485,1));c=mix(T,"MULTIPLY",rp(T,nz(T,1.1,8),.42,.66),c,(.70,.64,.56,1));c=mix(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,nz(T,1.,7,None,(2.2,2.2,.25),.65),.5,.7),.5),c,(.66,.59,.50,1));zs=N(T,"SeparateXYZ");L(N(T,"NewGeometry").outputs["Position"],zs.inputs[0]);c=mix(T,"MIX",M(T,"MULTIPLY",rp(T,M(T,"MULTIPLY_ADD",nz(T,1.7,6),.9,zs.outputs[2]),1.15,.25),.6),c,(.25,.20,.145,1))
     b=hazy(T,c);bp=N(T,"Bump");bp.inputs["Distance"].default_value=.03;L(nz(T,5.,7),bp.inputs["Height"]);L(bp.outputs[0],b.inputs["Normal"]);return m

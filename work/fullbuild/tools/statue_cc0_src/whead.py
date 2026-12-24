@@ -19,7 +19,7 @@ ax=np.array([0,.93,-.18]);ax/=np.linalg.norm(ax);u1=np.array([1.,0,0]);u2=np.cro
 rng=np.random.default_rng(3);n=lambda a,b,s:np.sin(a*ph+b*t+s)
 w=ph+.055*np.sin(9*t+2*np.sin(ph*2))+.02*n(3,14,1)
 st=np.abs(np.sin(w*17/1.));fine_=np.abs(np.sin(w*47+2*np.sin(5*t)))
-h=.0030*st**.8+.0011*fine_-.0018;h=h*ss(t,.25,.55)*ss(np.pi-t,.15,.5)
+h=.0058*st**.8+.0016*fine_-.0036;h=h*ss(t,.25,.55)*ss(np.pi-t,.15,.5)
 R=np.array([.0415,.0520,.0450]);dv=e*R*(1+h[:,None]/.045)+[0,.004,.002]
 # 이마 위 가르마
 dv[:,2]-=.0022*np.exp(-(dv[:,0]/.0022)**2)*(dv[:,2]>0)*(dv[:,1]<.03)

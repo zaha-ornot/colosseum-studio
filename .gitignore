@@ -33,6 +33,7 @@ __pycache__/
 !/build/blockout.blend
 !/build/statues_cc0.blend
 !/build/final/
+!/build/full/
 # 이용 조건을 확인하지 못한 조각상 스캔이 보이는 옛 이미지
 *.orig
 !/CLAUDE.md

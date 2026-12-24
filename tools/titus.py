@@ -36,7 +36,8 @@ def build(gz,mats,grass=None):
     def lathe(m,x,y,z,pr,n=40):
         a=np.linspace(0,2*np.pi,n,endpoint=False);add(m,[(x+r*math.cos(t),y+r*math.sin(t),z+h) for r,h in pr for t in a],[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(pr)-1) for j in range(n)])
     def run(m,x0,x1,y,z,pr):
-        n=len(pr);add(m,[(x,y-o,z+h) for x in(x0,x1) for o,h in pr],[(i,i+1,n+i+1,n+i) for i in range(n-1)]+[tuple(range(n))[::-1],tuple(range(n,2*n))])
+        n=len(pr);k=max(1,int((x1-x0)/1.7));xs_=np.linspace(x0,x1,k+1);w_=rng.normal(0,.0075,(k+1,2));w_[0]=w_[-1]=0      # 길게 뽑은 띠가 자로 그은 선이 되지 않게(X)
+        add(m,[(x,y-o+q_[0]*(o>-.05),z+h+q_[1]) for x,q_ in zip(xs_,w_) for o,h in pr],[(a_*n+i,a_*n+i+1,(a_+1)*n+i+1,(a_+1)*n+i) for a_ in range(k) for i in range(n-1)]+[tuple(range(n))[::-1],tuple(range(k*n,(k+1)*n))])
     def ring(cx,y,z,r,w=.59,out=.03,a0=0.,a1=np.pi,tone=.5,n=33):
         """표면에 드러난 큰벽돌 아치 고리(앞면과 얇은 테두리)"""
         t=np.linspace(a1,a0,n);v=[];uv=[]
@@ -47,7 +48,7 @@ def build(gz,mats,grass=None):
         """갓돌: 길이와 놓임이 조금씩 다른 돌토막(X)"""
         x=x0
         while x<x1-.02:
-            e=min(x1,x+L*rng.uniform(.75,1.3));e=x1 if x1-e<.5 else e;j=rng.normal(0,.022,3);box("stone",x+.012,e-.012,y0+j[0],y1+j[0],z0,z1+j[1]);x=e
+            e=min(x1,x+L*rng.uniform(.75,1.3));e=x1 if x1-e<.5 else e;j=rng.normal(0,.017,6);d_=rng.uniform(.006,.016,2);add("stone",[(p_,q_+t_,h_+(u_ if h_==z1 else 0)) for h_ in(z0,z1) for p_,q_,t_,u_ in((x+d_[0],y0,j[0],j[2]),(e-d_[1],y0,j[1],j[3]),(e-d_[1],y1,j[1],j[3]),(x+d_[0],y1,j[0],j[2]))],BF);x=e
     def arcade(y,z,xs,front,PD=PD,rise=None,off=None,brk=False):
         """기둥 줄과 아치. rise: 이보다 큰 반지름의 칸은 솟음이 이 값인 낮은 아치. off: 기둥이 앞으로 나온 길이. brk: 받침 띠와 아치 고리를 벽돌로"""
         r0=AW/2;sp=AH-r0;top=CAP;h=PW;R=CR;off=off or [0]*len(xs);im="stucco"
@@ -94,8 +95,9 @@ def build(gz,mats,grass=None):
         k=3;st=2*half/k
         for z_,r,off in((4.6,2.0,0),(11.6,2.0,0)):
             for j in range(k if off==0 else k-1):cx=c-half+st*(j+.5+off);zz=z_+rng.normal(0,.05);ring(cx,y,zz,r,tone=rng.uniform(.42,.6));tt=np.linspace(np.pi,0,25);add('brick',[(cx+r*math.cos(p_),y-.012,zz+r*math.sin(p_)) for p_ in tt],[tuple(range(24,-1,-1))],rng.choice([.36,.44,.60]))
+    RW=[]
     for a,b in((-T,-SW-.5),(SW+.5,T)):
-        s=-1 if a<0 else 1;box("brick",a,b,yw,yw+108,0,TH)
+        s=-1 if a<0 else 1;add("brick",[(x,y,z) for z in(0,TH) for x,y in((a,yw),(b,yw),(b,yw+108),(a,yw+108))],[f_ for q_,f_ in enumerate(BF) if q_!=2]);RW.append((a,b))
         bx_=[s*(T-bw)-s*SPB*j for j in range(3)]
         for j,q in enumerate(bx_):
             if BU and abs(q)>abs(x0)-2:   # 밑에서 벽 두께만큼, 위에서 0.45 m 나오는 부벽. 회랑 뒤는 생략
@@ -155,6 +157,7 @@ def build(gz,mats,grass=None):
         me.uv_layers.new(name="wall").data.foreach_set("uv",uv.ravel());me.attributes.new("tone","FLOAT","FACE").data.foreach_set("value",np.array(TN[m],float))
         if hasattr(me,"shade_smooth_by_angle"):me.shade_smooth_by_angle(angle=math.radians(35))
         else:me.shade_flat()
+    for k_,(a,b) in enumerate(RW):relief(a,b,yw,TH,W2,mats["brick"],k_)
     # 옹벽 밑동에 쌓인 흙먼지와 풀(X)
     gr=np.random.default_rng(5);tuf=[tuft(f"X_wtuft{q}",mats[m_],gr,40,.30) for q,m_ in enumerate(("straw","leaf","straw"))]
     for u0,u1 in((-T-.5,x0+.5),(x1-.5,T)):
@@ -166,6 +169,32 @@ def build(gz,mats,grass=None):
         for i in gr.choice(n,int(n*1.1),p=dens/dens.sum()):
             u_,y_,z_=v[3*int(i)+1];o=bpy.data.objects.new("X_wveg_est",tuf[gr.integers(3)]);o.location=W2(u_+gr.uniform(-.12,.12),y_+gr.uniform(-.15,.2),z_-.02);k_=gr.uniform(.6,1.9);o.scale=(k_,)*3;o.rotation_euler=(0,0,gr.uniform(0,6.28));sc.collection.objects.link(o)
     hill(gz,mats,dict(cr=cr,sr=sr,T=T,yw=yw,x1=x1),dict(cur=pcur,a0=a0,a1=a1,yb=YB))
+def relief(a,b,yw,TH,W2,mat,k):
+    """옹벽 앞면의 실제 굴곡(모두 X): 완만한 배부름과 꺼짐(높낮이 폭 약 5 cm, 대부분 1~3 cm), 비계 한 단(1.42 m)과 하루 구획마다 몇 mm의 어긋남, 두께가 다른 보수 자리, 13 cm 비계 구멍(일부만 열림)"""
+    from scipy.ndimage import gaussian_filter as gf,zoom
+    g=np.random.default_rng(640+k);c=.13;nx=int(round((b-a)/c));nz=int(round(TH/c));X=np.linspace(a,b,nx+1);Z=np.linspace(0,TH,nz+1);sh=(nz+1,nx+1);fl=lambda s:(lambda q:q/q.std())(gf(g.normal(size=sh),s/c,mode="reflect"))
+    rel=fl(2.4)*.0085+fl(.9)*.0042+fl(.30)*.0014;li=((Z+.25*gf1(g.normal(size=nz+1),6))/1.42).astype(int);sec=np.zeros(sh)
+    for q in range(li.max()+1):   # 구획: 단마다 길이 4~9 m
+        x=a-g.uniform(0,5)
+        while x<b:
+            e=x+g.uniform(4,9);jag=(g.uniform(-.35,.35,nz+1))[:,None];m=(li[:,None]==q)&(X[None]>=x+jag)&(X[None]<e+jag);sec[m]=g.uniform(-1,1);x=e
+    rel+=gf(sec,.55)*.0042;pat=np.zeros(sh);XX,ZZ=np.meshgrid(X,Z);n1=fl(.16);n2=fl(.8)
+    for q in range(15):   # 보수 자리: 모서리가 들쭉날쭉한 덩어리
+        cx,cz=g.uniform(a+1,b-1),g.uniform(.5,TH-1.5);rx,rz=g.uniform(.5,2.4),g.uniform(.35,1.3);d=np.maximum(abs(XX-cx)/rx,abs(ZZ-cz)/rz)*.8+np.hypot((XX-cx)/rx,(ZZ-cz)/rz)*.2+n1*.13+n2*.24;s=g.choice([-1,1],p=[.4,.6]);w=np.clip((1-d)/.10,0,1);pat=pat*(1-w)+s*w;rel+=w*g.choice([-1,1])*g.uniform(.007,.015)
+    rel=np.clip(rel,-.032,.032);crv=gf(rel,1.)-gf(rel,5.);crv=np.clip(crv/(crv.std()*2.2),-1,1);v=[W2(x,yw-.036-r,z) for r,x,z in zip(rel.ravel(),XX.ravel(),ZZ.ravel())];hole=np.zeros((nz,nx),bool)
+    for q in range(1,int(TH/1.42)):
+        x=a+g.uniform(.6,2.)
+        while x<b-.6:
+            if g.random()<.50+.25*math.sin(x*.21+q):hole[min(nz-1,int((q*1.42+g.normal(0,.05))/c)),int((x-a)/c)]=True
+            x+=2.6+g.normal(0,.30)
+    i,j=np.where(~hole);w=nx+1;f=[(int(p*w+q),int(p*w+q+1),int((p+1)*w+q+1),int((p+1)*w+q)) for p,q in zip(i,j)];A=lambda q:q.ravel().tolist();P_,C_,S_=A(pat),A(crv),A(sec);UV=[(x,z) for x,z in zip(XX.ravel()+k*200.,ZZ.ravel())]
+    for p,q in zip(*np.where(hole)):
+        o=[p*w+q,p*w+q+1,(p+1)*w+q+1,(p+1)*w+q];n=len(v)
+        for t in o:v.append(W2(XX.flat[t],yw+.22,ZZ.flat[t]));P_.append(0.);C_.append(-1.);S_.append(-1.);UV.append(UV[t])
+        f+=[(int(o[t]),n+t,n+(t+1)%4,int(o[(t+1)%4])) for t in range(4)]+[(n,n+1,n+2,n+3)]
+    me=bpy.data.meshes.new("titus_relief");me.from_pydata(v,[],f);me.materials.append(mat);me.shade_smooth();me.set_sharp_from_angle(angle=math.radians(50));vi=np.empty(len(me.loops),int);me.loops.foreach_get("vertex_index",vi);me.uv_layers.new(name="wall").data.foreach_set("uv",np.array(UV)[vi].ravel())
+    for nm,d in(("patch",P_),("crv",C_),("sec",S_)):me.attributes.new(nm,"FLOAT","POINT").data.foreach_set("value",np.array(d,np.float32))
+    me.attributes.new("tone","FLOAT","FACE").data.foreach_set("value",np.full(len(f),.5,np.float32));bpy.context.scene.collection.objects.link(bpy.data.objects.new("X_titus_relief_est",me));print("relief",len(f),"굴곡 표준편차 %.1f mm, 폭 %.1f cm, 구멍 %d"%(rel.std()*1e3,np.ptp(rel)*100,hole.sum()))
 def gf1(a,s):
     from scipy.ndimage import gaussian_filter1d as g;return g(a,s,mode="nearest")*s**.5*1.4
 def clump(name,mat,rng,blobs,n,sz,core=None):
