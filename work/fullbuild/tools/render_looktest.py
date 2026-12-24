@@ -47,13 +47,19 @@ def travertine(m,floor=False):
         i=N(T,"TexImage",projection="BOX",projection_blend=.25);i.image=bpy.data.images.load(f"{R}/assets/travertine/{f}.jpg",check_existing=True);i.image.colorspace_settings.name=cs
         mp=N(T,"Mapping");mp.inputs["Scale"].default_value=(sc_,)*3;L(co,mp.inputs[0]);L(mp.outputs[0],i.inputs[0]);return i.outputs[0]
     a=img("t009",.62);b=img("t004",.45)
-    col=mix(T,"MIX",math_(T,"MULTIPLY",r1,.35),a,b);col=mix(T,"MIX",.82 if floor else math_(T,"MULTIPLY_ADD",r3,.16,.70),col,(.62,.53,.41,1))
+    col=mix(T,"MIX",math_(T,"MULTIPLY",r1,.35),a,b);col=mix(T,"MIX",math_(T,"MULTIPLY_ADD",r3,.25,.30) if floor else math_(T,"MULTIPLY_ADD",r3,.22,.56),col,(.62,.53,.41,1))
     def noise(scale,vec=co,det=6,rough=.6,st=(1,1,1)):
         mp=N(T,"Mapping");mp.inputs["Scale"].default_value=st;L(vec,mp.inputs[0]);x=N(T,"TexNoise",i_Scale=scale,i_Detail=det,i_Roughness=rough);L(mp.outputs[0],x.inputs["Vector"]);return x.outputs["Fac"]
     def ramp(x,a,b):
         m_=N(T,"MapRange",interpolation_type="SMOOTHSTEP");m_.inputs["From Min"].default_value=a;m_.inputs["From Max"].default_value=b;L(x,m_.inputs["Value"]);return m_.outputs[0]
     # 돌마다 밝기와 색온도 차이
     hv=N(T,"HueSaturation");L(col,hv.inputs["Color"]);L(math_(T,"MULTIPLY_ADD",r2,.15+.20*g0,.855-.10*g0),hv.inputs["Value"]);L(math_(T,"MULTIPLY_ADD",r1,.35,.62),hv.inputs["Saturation"]);col=hv.outputs[0]
+    # 덩어리마다 회색, 흰색, 황색이 섞인다(트래버틴의 자연 편차, 정도는 추정)
+    w2=N(T,"TexWhiteNoise",noise_dimensions="1D");L(math_(T,"MULTIPLY_ADD",sid,1.713,3.1),w2.inputs["W"]);rp_=N(T,"ValToRGB");L(w2.outputs["Value"],rp_.inputs[0]);E_=rp_.color_ramp.elements;TT=((0,(.80,.83,.84)),(.22,(.93,.94,.93)),(.45,(1,1,1)),(.68,(1.03,1.0,.93)),(.86,(1.0,.92,.78)),(1,(.90,.80,.66)))
+    while len(E_)<len(TT):E_.new(.5)
+    for e_,(x_,c_) in zip(E_,TT):e_.position=x_;e_.color=(*c_,1)
+    col=mix(T,"MULTIPLY",1. if floor else .70-.30*g0,col,rp_.outputs[0])
+    if floor:w3=N(T,"TexWhiteNoise",noise_dimensions="1D");L(math_(T,"MULTIPLY_ADD",sid,2.31,7.7),w3.inputs["W"]);hs=N(T,"HueSaturation");L(col,hs.inputs["Color"]);L(math_(T,"MULTIPLY_ADD",w3.outputs["Value"],.34,.74),hs.inputs["Value"]);col=hs.outputs[0]
     # 넓은 얼룩, 물 자국(세로), 황토색 산화
     big=noise(.35,fl,5);col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",ramp(big,.40,.64),.32+.5*g0),col,(.72,.62,.50,1))
     st=noise(1.0,fl,7,.62,(2.6,2.6,.16));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",ramp(st,.52,.75),.0 if floor else .22+.60*G_),col,(.50,.43,.35,1))
@@ -64,7 +70,11 @@ def travertine(m,floor=False):
     ao=N(T,"AmbientOcclusion",samples=2);ao.inputs["Distance"].default_value=.12;d=ramp(ao.outputs["AO"],.95,.35);col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",d,.45+.4*G_),col,(.40,.32,.25,1))
     a2=N(T,"AmbientOcclusion",samples=2);a2.inputs["Distance"].default_value=1.1;dd=math_(T,"MULTIPLY",ramp(a2.outputs["AO"],.95,.30),ramp(noise(1.3,fl,5,.65,(2.2,2.2,.22)),.36,.62));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",dd,.25+.6*G_),col,(.33,.27,.21,1))
     if g0>.6 and not floor:
-        bk=math_(T,"MULTIPLY",ramp(noise(.17,fl,4,.6,(1,1,.5)),.45,.57),ramp(noise(2.0,fl,7,.74,(1.6,1.6,.3)),.24,.50));up=ramp(a2.outputs["AO"],.98,.62);col=mix(T,"MIX",math_(T,"MAXIMUM",math_(T,"MULTIPLY",bk,math_(T,"MULTIPLY_ADD",up,.92,.06)),math_(T,"MULTIPLY",math_(T,"MULTIPLY",ramp(noise(.13,fl,3,.5,(1,1,.6)),.55,.62),ramp(noise(2.6,fl,7,.72,(1.5,1.5,.45)),.36,.54)),.88)),col,(.040,.034,.029,1))
+        bk=math_(T,"MULTIPLY",ramp(noise(.17,fl,4,.6,(1,1,.5)),.45,.57),ramp(noise(2.0,fl,7,.74,(1.6,1.6,.3)),.24,.50));up=ramp(a2.outputs["AO"],.98,.62);col=mix(T,"MIX",math_(T,"MAXIMUM",math_(T,"MULTIPLY",bk,math_(T,"MULTIPLY_ADD",up,.75,.10)),math_(T,"MULTIPLY",math_(T,"MULTIPLY",ramp(noise(.13,fl,3,.5,(1,1,.6)),.55,.62),ramp(noise(2.6,fl,7,.72,(1.5,1.5,.45)),.36,.54)),.62)),col,(.040,.034,.029,1))
+    if g0>.6 and not floor:   # 비에 씻긴 회백색 면: 돌 하나가 아니라 여러 돌에 걸친 큰 덩어리(사진에서 본 모습, 정도는 추정)
+        ws=math_(T,"MULTIPLY",ramp(noise(.23,fl,5,.62,(1,1,.75)),.49,.59),ramp(noise(1.9,fl,6,.7,(1.4,1.4,.4)),.28,.52));dk=ramp(noise(.15,fl,4,.6,(1,1,.55)),.50,.60);ws=math_(T,"MULTIPLY",ws,math_(T,"MULTIPLY_ADD",dk,-1.,1.));hw=N(T,"HueSaturation");L(col,hw.inputs["Color"]);hw.inputs["Saturation"].default_value=.55;hw.inputs["Value"].default_value=1.34;col=mix(T,"MIX",math_(T,"MULTIPLY",ws,.80),col,hw.outputs[0])
+        cr=math_(T,"MULTIPLY",dk,ramp(noise(1.7,fl,8,.72,(1.5,1.5,.35)),.30,.56));col=mix(T,"MIX",math_(T,"MULTIPLY",cr,.82),col,(.060,.051,.042,1))   # 검은 때가 앉은 큰 덩어리
+        gd=N(T,"NewGeometry");gz=N(T,"SeparateXYZ");L(gd.outputs["Normal"],gz.inputs[0]);un=math_(T,"MULTIPLY",ramp(math_(T,"MULTIPLY",gz.outputs[2],-1.),.35,.85),ramp(noise(.9,fl,5,.65),.25,.55));col=mix(T,"MIX",math_(T,"MULTIPLY",un,.70),col,(.060,.050,.040,1))   # 비를 맞지 않는 아랫면의 검은 때
     # 트래버틴 구멍: 층리를 따라 길쭉하다
     g2_=max(0,G_-.7)/.3;mask=math_(T,"MULTIPLY",ramp(noise(1.3,co,3,.55,(1,1,2)),.44,.66),ramp(noise(2.2,co,4,.6,(.45,.45,4)),.42,.62))
     v1=ramp(noise(10,co,6,.74,(1,1,2.6)),.60-.04*G_-.05*g2_,.65-.03*G_-.04*g2_);v2=ramp(noise(34,co,4,.66,(1,1,1.8)),.60-.06*g2_,.68-.05*g2_)
@@ -73,6 +83,15 @@ def travertine(m,floor=False):
     g2=max(0,G_-.45)/.55;g2_=max(0,G_-.7)/.3;q2=1.06-.40*g2;tn=(q2*(1+.05*g2_),q2*(.965-.135*g2-.035*g2_),q2*(.90-.285*g2-.045*g2_),1);col=mix(T,"MULTIPLY",1.,col,tn)
     lum=N(T,"RGBToBW");L(a,lum.inputs[0])
     h=math_(T,"ADD",math_(T,"MULTIPLY",hole,-.012-.012*G_),math_(T,"MULTIPLY",noise(38,co,5,.72,(1,1,1.8)),.0028));h=math_(T,"ADD",h,math_(T,"MULTIPLY",noise(4,co,4,.62),.005+.010*max(0,G_-.45)));h=math_(T,"ADD",h,math_(T,"MULTIPLY",ramp(noise(6,co,5,.7,(1,1,2.2)),.35,.65),.0010))
+    if floor:   # 포장판: 층을 자른 면이라 구멍이 둥글고 무리 지어 있다. 다닌 길은 매끈하고 밝으며, 구멍과 이음에는 흙먼지가 낀다
+        clu=math_(T,"MULTIPLY",ramp(noise(1.6,co,4,.6),.34,.54),1.);walk=ramp(noise(.22,fl,4,.55),.42,.62)
+        for sc_,rad,dp in((17.,.42,.015),(38.,.52,.009),(80.,.56,.004)):
+            jt=N(T,"TexNoise",i_Scale=sc_*1.2,i_Detail=3.);L(co,jt.inputs["Vector"]);js=N(T,"VectorMath",operation="SCALE");L(jt.outputs["Color"],js.inputs[0]);js.inputs["Scale"].default_value=1.1/sc_;ja=N(T,"VectorMath",operation="ADD");L(co,ja.inputs[0]);L(js.outputs[0],ja.inputs[1])
+            vo=N(T,"TexVoronoi",i_Scale=sc_);L(ja.outputs[0],vo.inputs["Vector"]);vc=N(T,"SeparateColor");L(vo.outputs["Color"],vc.inputs[0])
+            pit=math_(T,"MULTIPLY",ramp(math_(T,"SUBTRACT",math_(T,"MULTIPLY",vc.outputs[0],rad),vo.outputs["Distance"]),.02,.12),clu);h=math_(T,"ADD",h,math_(T,"MULTIPLY",pit,-dp));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",pit,.90),col,(.30,.23,.16,1))
+        gr=noise(150,co,3,.7);col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",ramp(gr,.40,.64),.45),col,(.62,.55,.47,1));h=math_(T,"ADD",h,math_(T,"MULTIPLY",gr,.0012));h=math_(T,"ADD",h,math_(T,"MULTIPLY",noise(1.7,co,3,.5),.012))
+        col=mix(T,"MIX",math_(T,"MULTIPLY",walk,.22),col,(.74,.68,.58,1));du=math_(T,"MULTIPLY",ramp(noise(.55,fl,7,.68),.46,.66),ramp(noise(7,fl,6,.75),.30,.62));col=mix(T,"MIX",math_(T,"MULTIPLY",du,.72),col,(.50,.39,.27,1))
+        jd=ramp(ao.outputs["AO"],.99,.86);col=mix(T,"MIX",math_(T,"MULTIPLY",jd,.80),col,(.30,.23,.16,1))
     if g2_>0:   # 층을 따라 모인 진짜 구멍: 세포마다 크기가 다르고 깊다
         bed=math_(T,"MULTIPLY",ramp(noise(.8,co,4,.62,(.6,.6,2.8)),.30,.50),1.)
         for sc_,rad,dp in((17.,.42,.022),(44.,.50,.010)):
@@ -114,6 +133,7 @@ def plaster(m):
     nm0=N(T,"SeparateXYZ");L(gg.outputs["Normal"],nm0.inputs[0]);old=AGE>2
     col=mix(T,"MIX",math_(T,"MULTIPLY",top,.35 if old else 1.),(.42,.35,.26,1) if old else (.60,.54,.45,1),(.26,.085,.055,1));col=mix(T,"MULTIPLY",rp(nz(.6),.38,.66),col,(.82,.75,.66,1));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",rp(nz(1.2,7,(2,2,.15)),.5,.72),math_(T,"MULTIPLY_ADD",math_(T,"ABSOLUTE",nm0.outputs[2]),-6.,.6,clamp=True)),col,(.55,.46,.37,1));pe=rp(nz(1.1,8,ro=.72),.44 if old else .60,.49 if old else .64);col=mix(T,"MIX",pe,col,(.40,.31,.22,1))
     nm=N(T,"SeparateXYZ");L(gg.outputs["Normal"],nm.inputs[0]);col=mix(T,"MIX",math_(T,"GREATER_THAN",nm.outputs[2],.985),col,(.47,.39,.29,1)) if True else col
+    if old:col=mix(T,"MULTIPLY",1.,col,(.42,.40,.37,1))   # 유적의 회랑 속은 그을음과 먼지로 어둡다
     bp=N(T,"Bump");bp.inputs["Distance"].default_value=.02;L(math_(T,"ADD",math_(T,"MULTIPLY",pe,-.5),math_(T,"MULTIPLY",nz(9),.35)),bp.inputs["Height"]);b=N(T,"BsdfPrincipled");b.inputs["Roughness"].default_value=.88;L(col,b.inputs["Base Color"]);L(bp.outputs[0],b.inputs["Normal"]);o=N(T,"OutputMaterial");L(b.outputs[0],o.inputs[0])
 def wood(m):
     """비바람 맞은 통나무: 세로결, 갈라짐, 회색 바램"""
@@ -146,7 +166,7 @@ mp.inputs["Rotation"].default_value=(0,0,-(SA-math.radians(float(os.environ.get(
 cl=T.nodes.new("ShaderNodeMix");cl.data_type="RGBA";cl.blend_type="DARKEN";cl.inputs[0].default_value=1;cl.inputs[7].default_value=(3,3,3,1);T.links.new(e.outputs[0],cl.inputs[6])
 lp=N(T,"LightPath");gn=N(T,"HueSaturation");gn.inputs["Saturation"].default_value=float(os.environ.get("SKYSAT","1.0"));T.links.new(mix(T,"MULTIPLY",1.,cl.outputs[2],mix(T,"MIX",lp.outputs["Is Camera Ray"],eval(os.environ.get("LIGHTTINT","(.80,1.03,1.04,1)")),eval(os.environ.get("SKYTINT","(.80,1.03,1.04,1)")))),gn.inputs["Color"]);bg=N(T,"Background");T.links.new(math_(T,"MULTIPLY",math_(T,"MULTIPLY_ADD",lp.outputs["Is Camera Ray"],float(os.environ.get("SKYCAM","1.6"))-1,1.),float(os.environ.get("SKY","1.0"))),bg.inputs[1]);T.links.new(gn.outputs[0],bg.inputs[0]);wo=N(T,"OutputWorld");T.links.new(bg.outputs[0],wo.inputs[0])
 l=bpy.data.lights.new("sun","SUN");l.energy=float(os.environ.get("SUNE","6.6"));l.angle=math.radians(.53);l.color=eval(os.environ.get("SUNC","(1,.86,.68)"));so=bpy.data.objects.new("sun",l);sc.collection.objects.link(so);dv=Vector((math.cos(SA)*math.cos(SE),math.sin(SA)*math.cos(SE),math.sin(SE)));so.rotation_euler=dv.to_track_quat("Z","Y").to_euler()
-sc.render.engine="CYCLES";y=sc.cycles
+sc.render.engine="CYCLES";y=sc.cycles;import device;device.setup(sc)   # GPU=1이면 그래픽 카드
 if os.environ.get("DISP","0")=="1":   # 화면 크기에 맞춘 실제 형상 변위(유적판 근접 전용)
     y.dicing_rate=float(os.environ.get("DICE","1.6"));y.offscreen_dicing_scale=16.;y.max_subdivisions=9;nn_=0
     for o_ in sc.objects:

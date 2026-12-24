@@ -1,9 +1,9 @@
 """머리에 쓴 겉옷(카피테 벨라토, 베일): 머리와 어깨를 감싸는 껍질을 직접 만들고 주름을 새긴다. hood.py <M3|F3>"""
 from drape import *
 K=sys.argv[1];sc=1 if K=='M3' else 1.885
-if K=='M3':d=np.load('M3.npz');v,f=d['v'],d['f'];C=np.array([0,.030]);HZ=1.650;zhair=HZ+.062;ZB,ZF_=1.02,1.27
+if K=='M3':d=np.load('M3.npz');v,f=d['v'],d['f'];hd=(d['hv'],d['hf']);C=np.array([0,.030]);HZ=1.650;zhair=HZ+.062;ZB,ZF_=1.02,1.27
 else:d=np.load('F3.npz');v,f=d['v']*1.885*[-1,1,1],d['f'][:,::-1];C=np.array([.075,.016]);HZ=1.705;zhair=HZ+.052;ZB,ZF_=.80,1.20
-cv,cf=vox(v,f,.010);r=surf(cv,cf);zt=cv[:,2].max()
+cv,cf=vox(*(join((v,f),hd) if K=='M3' else (v,f)),.010);r=surf(cv,cf);zt=cv[:,2].max()
 nt,nv=150,130;th=np.radians(np.linspace(-90,270,nt+1)[:-1]);zz=np.linspace(.75,zt+.004,170);R=np.array([[r(t,z,C,.0) for z in zz] for t in th])
 R=gf(R,(1.2,0),mode='wrap')
 def hull(z,q):   # 위에서 아래로 팽팽히 걸친 천: 볼록 껍질
@@ -28,4 +28,4 @@ n=nrm(gf_(G,3));G=G+n*(.017+A*h+e)[...,None]
 G[:,0]=[*C,zt+.020];k=ss(np.arange(nw),0,26)[None,:,None];G=G*k+(1-k)*np.stack([G[...,0],G[...,1],np.minimum(G[...,2].max(),zt+.020)-.9*((G[...,0]-C[0])**2+(G[...,1]-C[1])**2)/.09],-1);b=shell(G,.020);x=v.copy()
 if K=='M3':V,F=vox(*join((v,f),b),.0023)
 else:V,F=vox(*join((v,f),b),.0021)
-np.savez(K+'v.npz',v=V,f=F);print(K,len(F),V.max(0));sheet(V,F,K+'v.png',(-.5,.5,-.02,1.86),(0,-40,90,180),420)
+np.savez(K+'v.npz',v=V,f=F,**(dict(hv=hd[0],hf=hd[1]) if K=='M3' else {}));V,F=join((V,F),hd) if K=='M3' else (V,F);print(K,len(F),V.max(0));sheet(V,F,K+'v.png',(-.5,.5,-.02,1.86),(0,-40,90,180),420)

@@ -25,9 +25,9 @@ def load(p,k=4,s=(1.6,1.2)):
 def over(rf,sta,nu,nv,off,flare=0.,seed=0,folds=7,amp=.016,ends=.35,crisp=0.):
     """시누스: 오른 옆구리에서 왼어깨로 늘어진 띠. 주름은 윗선과 나란한 U자"""
     V,F,th=sheet_(sta,nu//3,nv//3,off,rf,flare,None,acc=False);G=up(gf_(V.reshape(nu//3,nv//3,3),(3,2)),3);nu,nv=G.shape[:2];rng=np.random.default_rng(seed);t=np.linspace(0,1,nv)[None,:];u=np.linspace(0,1,nu)[:,None]
-    w=np.exp(rng.normal(0,.50,folds)).clip(.45,2.2)*np.linspace(.75,1.25,folds);c=np.r_[0,np.cumsum(w)]/w.sum()   # 주름 폭은 서로 다르고 아래로 갈수록 넓다
-    tt=np.broadcast_to(t,(nu,nv))+.050*noise((nu,nv),(nu*.16,nv*.12),rng)+.045*np.sin(np.pi*2*u+seed)*np.sin(np.pi*t);ph=np.pi*np.interp(tt,np.r_[-.2,c,1.2],np.r_[-.2*folds,np.arange(folds+1),1.2*folds])
-    A=amp*ss(np.minimum(t,1-t),0,.04)*(ends+(1-ends)*np.sin(np.pi*np.clip(u,0,1))**.6);h=1.45*ridge(ph,np.broadcast_to(u,(nu,nv)),seed,None,.55)-.62+.10*noise((nu,nv),(nu*.03,nv*.02),rng)*np.abs(np.sin(ph))
+    w=np.exp(rng.normal(0,.72,folds)).clip(.34,2.7)*np.linspace(.75,1.25,folds);c=np.r_[0,np.cumsum(w)]/w.sum()   # 주름 폭은 서로 다르고 아래로 갈수록 넓다
+    tt=np.broadcast_to(t,(nu,nv))+.072*noise((nu,nv),(nu*.13,nv*.14),rng)+.055*np.sin(np.pi*2*u+seed)*np.sin(np.pi*t);ph=np.pi*np.interp(tt,np.r_[-.2,c,1.2],np.r_[-.2*folds,np.arange(folds+1),1.2*folds])
+    A=amp*ss(np.minimum(t,1-t),0,.04)*(ends+(1-ends)*np.sin(np.pi*np.clip(u,0,1))**.6)*np.clip(1+.42*noise((nu,nv),(nu*.10,nv*.16),rng),.25,1.7);h=1.45*ridge(ph,np.broadcast_to(u,(nu,nv)),seed,None,.55)-.62+.10*noise((nu,nv),(nu*.03,nv*.02),rng)*np.abs(np.sin(ph))
     return G+nrm(gf_(G,2))*(A*h)[...,None]
 def hang(rf,sta,off,seed=0,folds=5,amp=.014):
     """어깨 너머로 넘겨 등에 늘어뜨린 자락: 세로 주름. 천의 이음을 덮는다"""

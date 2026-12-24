@@ -4,7 +4,7 @@
 import bpy,json,math,os,sys
 import numpy as np
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0,R+"/tools");from plan_curve import ring as _ring,inverse as _inv
+sys.path.insert(0,R+"/tools");from plan_curve import ring as _ring,inverse as _inv;import cavea
 J=json.load(open(R+"/reference/dimensions.json"));V={i["id"]:i["value"] for i in J["items"]};Z=V["storey_levels"]
 AO,BO=V["outer_major"]/2,V["outer_minor"]/2; AP,BP=V["podium_face"][0]/2,V["podium_face"][1]/2
 DEP=AO-AP; NB=V["bays"]; COLR=V["col_r"]
@@ -135,17 +135,27 @@ def vault(n,d0,d1,spring,crown,mat="stucco"):
 q=V["vaults"];a0=WF+PD-.12;b0=d2+.08;c0=d2+V["wall2_t"]
 vault("vault_L1_outer",a0,b0,0,q["L1_outer"][1]);vault("vault_L1_second",c0,d3,0,q["L1_second"][1])
 vault("vault_L2_outer",a0,b0,FL[1],q["L2_outer_crown"]);vault("vault_L2_second",c0,d3,FL[1],q["L2_second_crown"]);vault("vault_L3_outer",a0,b0,FL[2],q["L3_crown"])
-wi,hi=q["L1_inner4"];e0=DEP-9.2;z4=.59 # S9: 넷째 회랑 위치(포디움 앞면에서 6.2~9.2 m), 바닥 높이
+hi=q["L1_inner4"][1];wi=V["amb4"][1];e0=DEP-V["amb4"][0]-wi;z4=.59 # 넷째 회랑: 안쪽 벽 5.83(S19 실측 합), 바깥 벽 9.2와 바닥 높이는 S9
 revolve("inner4_walls_floor",[(e0,z4+hi-wi/2),(e0,z4),(e0+wi,z4),(e0+wi,z4+hi-wi/2)],"stucco",240);vault("vault_L1_inner4",e0,e0+wi,z4,z4+hi)
 # ===== 관중석
 P=[(DEP-x,z) for x,z in J["cavea_profile"]["points"]]
-revolve("cavea",P,"marble",640)
+OPS=cavea.openings(J,V,PER);HWB=lambda o:(o["w"]+o["bt"])*PER/(PER-2*math.pi*(DEP-(o["xs"]+o["xw"])/2))   # 반 폭을 외벽 둘레 좌표로(평균 비율, 어림)
+m=M("cavea","marble");us=np.unique(np.r_[np.linspace(0,PER,641),[o["U"]+e*HWB(o) for o in OPS for e in(-1,1)]]);ms=M("cavea_vomitoria_sides","marble")   # 출입구 자리에서만 좌석을 비우고 뒷벽을 세운다
+for u0,u1 in zip(us,us[1:]):
+    pp=J["cavea_profile"]["points"]
+    for o in OPS:
+        if abs((u0+u1)/2-o["U"])<HWB(o):pp=cavea.trench(pp,o)
+    for (x0,z0),(x1,z1) in zip(pp,pp[1:]):m.q(pt(u0,DEP-x0,z0),pt(u1,DEP-x0,z0),pt(u1,DEP-x1,z1),pt(u0,DEP-x1,z1))
+for o in OPS:
+    for e in(-1,1):ms.q(*[pt(o["U"]+e*HWB(o),DEP-x,z) for x,z in cavea.side(o)])
+m.done();ms.done()
 pc=P[-1][0];pz=P[-1][1]
 m=M("aisles","trav") # 세로 통로 위치: 16구획(C), 폭은 가정
-for k in range(V["cunei"]):
-    c=PER*(k+.5)/V["cunei"];aw=V["aisle_w"]/2
+aw=V["aisle_w"]/2;sp=cavea.aisle_span(OPS,J["vomitoria_profile"])   # 높은 벽 아래는 출입구마다 아랫줄까지, 위는 예전처럼 16곳
+AIS=[(o["U"],*sp[o["name"]]) for o in OPS]+[(o["U"],*sp["door"]) for o in OPS if o["name"]=="middle"]+[(PER*(k+.5)/V["cunei"],38.6,44.3) for k in range(V["cunei"])]
+for c,xa,xb in AIS:
     for (d0,z0),(d1,z1) in zip(P[4:-2],P[5:-1]):
-        if abs(z1-z0)>1.3 or max(z0,z1)-min(z0,z1)>1.3:continue
+        if abs(z1-z0)>.8 or not(xa<=DEP-d0<=xb and xa<=DEP-d1<=xb):continue
         m.q(pt(c-aw,d0+.03,z0+.03),pt(c+aw,d0+.03,z0+.03),pt(c+aw,d1+.03,z1+.03),pt(c-aw,d1+.03,z1+.03))
 m.done()
 WB=INNER[3];LSH=.06   # 4층 벽 안쪽 면. 단면도(S9)의 목조석을 아레나 쪽으로 6 cm(허용 0.3 m 안) 옮겨 맨 윗단 깊이를 다른 단과 같게 한다
@@ -185,7 +195,7 @@ for k in range(80):box(m,PER*k/80,DEP+1.2,.12,ARENA,ARENA+3.5,.12)
 m.done()
 m=M("X_gates_quadrigas","pink");mt=M("tribunes_estimate","estimate")
 for u in(0,PER/2):box(m,u,DEP+.05,4.6,ARENA,ARENA+3.4,.1,.1)
-for u in(PER/4,PER*3/4):box(mt,u,DEP-V["tribunes"][1],V["tribunes"][0],3.2,5.6,0,V["tribunes"][1]);box(m,u,WF-.6,4.2,FL[1],FL[1]+3,.8,.8)
+for u in(PER/4,PER*3/4):box(mt,u,DEP-V["tribunes"][1],V["tribunes"][0],ARENA+V["podium_h"],ARENA+V["podium_h"]+2.4,0,V["tribunes"][1]);box(m,u,WF-.6,4.2,FL[1],FL[1]+3,.8,.8)
 for u in(0,PER/2):box(m,u,WF-.6,4.2,FL[1],FL[1]+3,.8,.8)
 m.done();mt.done()
 # ===== 차양(학설 단계, 따로 켜고 끔)

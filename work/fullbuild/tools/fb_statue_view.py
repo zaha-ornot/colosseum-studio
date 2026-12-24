@@ -1,5 +1,5 @@
 """조각상을 아래에서 올려본 확인(준비본): 본 렌더의 hero, ordini 카메라와 해를 그대로 쓰고, 아치 자리에 상을 바꿔 끼워 그 둘레만 자른다.
-python3 tools/fb_statue_view.py [상 이름들=ABCDEF] [배율=3] -> build/statue_view_<카메라>.png  위: 본 렌더(폭 1100)에서 보이는 크기, 아래: 그 배율로 확대해 새로 그린 것.
+python3 tools/fb_statue_view.py [상 이름들=ABCDEF] [배율=3] -> build/statue_view_<카메라>.png  위: 본 렌더(폭 1100)에서 보이는 크기, 아래: 그 배율로 확대해 새로 그린 것, 맨 아래 줄: 머리만 폭 200 화소로 키운 것(첫 자리).
 벽은 LOD1과 간략 재질이고 도시 배경과 하늘 사진은 없다. 상의 재질은 본 렌더와 같은 aged_marble."""
 import bpy,json,math,os,re,sys,numpy as np
 from mathutils import Vector
@@ -39,12 +39,15 @@ for cam,(sun,elev,col) in {"hero":(-45,30,(1,.84,.64)),"ordini":(-46,32,(1,.86,.
                 for h in(.5,1.2,2.):
                     a=o.matrix_world@Vector((0,-.35,h));d=(a-p);r=sc.ray_cast(dg,p,d.normalized(),distance=d.length-.6);n+=not r[0]
                 if n==3:S.append(((o.matrix_world.translation-p).length,o,min(u),max(u),min(v),max(v)))
-    S.sort(key=lambda x:x[0]);S=S[:1] if cam=="hero" else S[:2];print(cam,[(x[1].name,round(x[0],1)) for x in S]);T_=[]
+    S.sort(key=lambda x:x[0]);S=S[:1] if cam=="hero" else S[:2];print(cam,[(x[1].name,round(x[0],1)) for x in S]);T_=[];H_=[]
     for _,o,u0,u1,v0,v1 in S:
         keep=o.data
         for k in KIND:
             o.data=me[k];bm=.004;sc.render.use_border=True;sc.render.use_crop_to_border=True;sc.render.border_min_x,sc.render.border_max_x,sc.render.border_min_y,sc.render.border_max_y=max(0,u0-bm),min(1,u1+bm),max(0,v0-.01),min(1,v1+bm);g=f"{R}/build/_v{os.getpid()}.png";sc.render.filepath=g;bpy.ops.render.render(write_still=True);T_.append((k,o.name.split("_",3)[3],Image.open(g).convert("RGB")));os.remove(g)
+            if o is S[0][1]:   # 머리 확대: 같은 카메라와 해에서 머리 둘레만 HQ배로
+                h=wc(sc,co,o.matrix_world@Vector((0,-.02,2.15)));e=.21/(co.matrix_world.inverted()@o.matrix_world.translation).length*f/36;ar_=sc.render.resolution_x/sc.render.resolution_y;sc.render.border_min_x,sc.render.border_max_x,sc.render.border_min_y,sc.render.border_max_y=h.x-e,h.x+e,h.y-e*ar_,h.y+e*ar_;rx=(sc.render.resolution_x,sc.render.resolution_y);q_=200/(2*e*rx[0]);sc.render.resolution_x,sc.render.resolution_y=int(rx[0]*q_),int(rx[1]*q_);bpy.ops.render.render(write_still=True);H_.append(Image.open(g).convert("RGB"));os.remove(g);sc.render.resolution_x,sc.render.resolution_y=rx
         o.data=keep
-    n=len(KIND);cw=max(i.width for *_,i in T_);ch=max(i.height for *_,i in T_);J=Image.new("RGB",(cw*n,(ch+ch//Q+16)*(len(T_)//n)),(20,20,20));dr=ImageDraw.Draw(J)
+    n=len(KIND);cw=max(i.width for *_,i in T_);ch=max(i.height for *_,i in T_);cw=max(cw,204);J=Image.new("RGB",(cw*n,(ch+ch//Q+16)*(len(T_)//n)+204),(20,20,20));dr=ImageDraw.Draw(J)
     for a,(k,nm,i) in enumerate(T_):x,yy=a%n*cw,a//n*(ch+ch//Q+16);sm=i.resize((i.width//Q,i.height//Q),Image.LANCZOS);J.paste(sm,(x+(cw-sm.width)//2,yy));J.paste(i,(x,yy+ch//Q));dr.text((x+4,yy+ch//Q+ch+2),f"{k} at {nm}",fill=(255,255,255))
+    for a,i in enumerate(H_):J.paste(i,(a*cw+(cw-i.width)//2,J.height-202))
     J.save(f"{R}/build/statue_view_{cam}.png");co.hide_render=True;so.hide_render=True;print("저장",J.size)
