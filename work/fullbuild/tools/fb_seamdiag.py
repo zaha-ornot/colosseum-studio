@@ -1,8 +1,8 @@
 """이음새 ±10 cm를 0.5 mm 간격으로 다시 재는 진단(LOD0): python3 tools/fb_seamdiag.py <칸 경계 번호...>"""
-import bpy,sys,json,numpy as np
+import bpy,os,sys,json,numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-R='/home/user/colosseum-studio/work/fullbuild';V={i['id']:i['value'] for i in json.load(open(R+'/reference/dimensions.json'))['items']}
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));V={i['id']:i['value'] for i in json.load(open(R+'/reference/dimensions.json'))['items']}
 AO,BO=V["outer_major"]/2,V["outer_minor"]/2;t=np.linspace(0,2*np.pi,40001);PER=np.hypot(*np.diff(np.c_[AO*np.cos(t),BO*np.sin(t)],axis=0).T).sum()
 w=np.ones(80)*(PER-4*(V["entrance_w"]-V["arch_w"]))/80;w[::20]+=V["entrance_w"]-V["arch_w"];e0=np.r_[0,np.cumsum(w)]-w[0]/2;edge=lambda k:e0[k%80]+PER*(k//80)
 def load(K,u,off=0):

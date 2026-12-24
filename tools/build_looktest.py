@@ -640,6 +640,7 @@ def slabs(d0,d1,z,rows,Ls,wear=1.):
         c.append(U1)
         for p,q in zip(c,c[1:]):stone(g,sbox(p,a,q,b),z+rng.normal(0,.002),.24,"floor",wear=wear,step=.05)
 slabs(-1.8,2.65,0,3,(1.2,2.3));slabs(2.65,2.653+V['amb1']+.4,.006,4,(1.3,2.6));slabs(-2.15,-1.8,-sh,1,(1.2,2.4));slabs(-2.15-V["pavement"],-2.15,-2*sh,12,(1.1,3.2),.55);g.done()
+import light_block;light_block.add(globals())   # 줄눈으로 새는 빛을 막는 얇은 판(검수 20 B)
 print("삼각형",sum(sum(len(p.vertices)-2 for p in o_.data.polygons) for o_ in bpy.data.objects))
 # 뒤쪽 회랑은 블록아웃에서 가져온다
 KEEP=[n for n in os.environ.get("KEEP","").split(",") if n]

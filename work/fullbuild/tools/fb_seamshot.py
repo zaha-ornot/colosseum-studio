@@ -29,7 +29,7 @@ I=[]
 for hide in(True,False):
     for o in bpy.data.objects:
         if "columns_L" in o.name or "pilasters" in o.name:o.hide_render=hide
-    f=f"/tmp/fbseam_{os.getpid()}.png";sc.render.filepath=f;bpy.ops.render.render(write_still=True);I.append(Image.open(f).convert("RGB"));os.remove(f)
+    f=f"{R}/build/_seam_{os.getpid()}.png";sc.render.filepath=f;bpy.ops.render.render(write_still=True);I.append(Image.open(f).convert("RGB"));os.remove(f)
 J=Image.new("RGB",(800,500))
 for i,x in enumerate(I):J.paste(x,(400*i,0));ImageDraw.Draw(J).polygon([(400*i+200,488),(400*i+194,499),(400*i+206,499)],fill=(220,30,20))
 J.save(R+f"/build/fb_seam_{k}.png");print("저장")
