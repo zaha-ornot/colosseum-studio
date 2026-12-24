@@ -58,7 +58,7 @@ def travertine(m,floor=False):
     w2=N(T,"TexWhiteNoise",noise_dimensions="1D");L(math_(T,"MULTIPLY_ADD",sid,1.713,3.1),w2.inputs["W"]);rp_=N(T,"ValToRGB");L(w2.outputs["Value"],rp_.inputs[0]);E_=rp_.color_ramp.elements;TT=((0,(.80,.83,.84)),(.22,(.93,.94,.93)),(.45,(1,1,1)),(.68,(1.03,1.0,.93)),(.86,(1.0,.92,.78)),(1,(.90,.80,.66)))
     while len(E_)<len(TT):E_.new(.5)
     for e_,(x_,c_) in zip(E_,TT):e_.position=x_;e_.color=(*c_,1)
-    col=mix(T,"MULTIPLY",1. if floor else .70,col,rp_.outputs[0])
+    col=mix(T,"MULTIPLY",1. if floor else .70-.30*g0,col,rp_.outputs[0])
     if floor:w3=N(T,"TexWhiteNoise",noise_dimensions="1D");L(math_(T,"MULTIPLY_ADD",sid,2.31,7.7),w3.inputs["W"]);hs=N(T,"HueSaturation");L(col,hs.inputs["Color"]);L(math_(T,"MULTIPLY_ADD",w3.outputs["Value"],.34,.74),hs.inputs["Value"]);col=hs.outputs[0]
     # 넓은 얼룩, 물 자국(세로), 황토색 산화
     big=noise(.35,fl,5);col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",ramp(big,.40,.64),.32+.5*g0),col,(.72,.62,.50,1))
@@ -70,7 +70,11 @@ def travertine(m,floor=False):
     ao=N(T,"AmbientOcclusion",samples=2);ao.inputs["Distance"].default_value=.12;d=ramp(ao.outputs["AO"],.95,.35);col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",d,.45+.4*G_),col,(.40,.32,.25,1))
     a2=N(T,"AmbientOcclusion",samples=2);a2.inputs["Distance"].default_value=1.1;dd=math_(T,"MULTIPLY",ramp(a2.outputs["AO"],.95,.30),ramp(noise(1.3,fl,5,.65,(2.2,2.2,.22)),.36,.62));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",dd,.25+.6*G_),col,(.33,.27,.21,1))
     if g0>.6 and not floor:
-        bk=math_(T,"MULTIPLY",ramp(noise(.17,fl,4,.6,(1,1,.5)),.45,.57),ramp(noise(2.0,fl,7,.74,(1.6,1.6,.3)),.24,.50));up=ramp(a2.outputs["AO"],.98,.62);col=mix(T,"MIX",math_(T,"MAXIMUM",math_(T,"MULTIPLY",bk,math_(T,"MULTIPLY_ADD",up,.60,.05)),math_(T,"MULTIPLY",math_(T,"MULTIPLY",ramp(noise(.13,fl,3,.5,(1,1,.6)),.55,.62),ramp(noise(2.6,fl,7,.72,(1.5,1.5,.45)),.36,.54)),.62)),col,(.040,.034,.029,1))
+        bk=math_(T,"MULTIPLY",ramp(noise(.17,fl,4,.6,(1,1,.5)),.45,.57),ramp(noise(2.0,fl,7,.74,(1.6,1.6,.3)),.24,.50));up=ramp(a2.outputs["AO"],.98,.62);col=mix(T,"MIX",math_(T,"MAXIMUM",math_(T,"MULTIPLY",bk,math_(T,"MULTIPLY_ADD",up,.75,.10)),math_(T,"MULTIPLY",math_(T,"MULTIPLY",ramp(noise(.13,fl,3,.5,(1,1,.6)),.55,.62),ramp(noise(2.6,fl,7,.72,(1.5,1.5,.45)),.36,.54)),.62)),col,(.040,.034,.029,1))
+    if g0>.6 and not floor:   # 비에 씻긴 회백색 면: 돌 하나가 아니라 여러 돌에 걸친 큰 덩어리(사진에서 본 모습, 정도는 추정)
+        ws=math_(T,"MULTIPLY",ramp(noise(.23,fl,5,.62,(1,1,.75)),.49,.59),ramp(noise(1.9,fl,6,.7,(1.4,1.4,.4)),.28,.52));dk=ramp(noise(.15,fl,4,.6,(1,1,.55)),.50,.60);ws=math_(T,"MULTIPLY",ws,math_(T,"MULTIPLY_ADD",dk,-1.,1.));hw=N(T,"HueSaturation");L(col,hw.inputs["Color"]);hw.inputs["Saturation"].default_value=.55;hw.inputs["Value"].default_value=1.34;col=mix(T,"MIX",math_(T,"MULTIPLY",ws,.80),col,hw.outputs[0])
+        cr=math_(T,"MULTIPLY",dk,ramp(noise(1.7,fl,8,.72,(1.5,1.5,.35)),.30,.56));col=mix(T,"MIX",math_(T,"MULTIPLY",cr,.82),col,(.060,.051,.042,1))   # 검은 때가 앉은 큰 덩어리
+        gd=N(T,"NewGeometry");gz=N(T,"SeparateXYZ");L(gd.outputs["Normal"],gz.inputs[0]);un=math_(T,"MULTIPLY",ramp(math_(T,"MULTIPLY",gz.outputs[2],-1.),.35,.85),ramp(noise(.9,fl,5,.65),.25,.55));col=mix(T,"MIX",math_(T,"MULTIPLY",un,.70),col,(.060,.050,.040,1))   # 비를 맞지 않는 아랫면의 검은 때
     # 트래버틴 구멍: 층리를 따라 길쭉하다
     g2_=max(0,G_-.7)/.3;mask=math_(T,"MULTIPLY",ramp(noise(1.3,co,3,.55,(1,1,2)),.44,.66),ramp(noise(2.2,co,4,.6,(.45,.45,4)),.42,.62))
     v1=ramp(noise(10,co,6,.74,(1,1,2.6)),.60-.04*G_-.05*g2_,.65-.03*G_-.04*g2_);v2=ramp(noise(34,co,4,.66,(1,1,1.8)),.60-.06*g2_,.68-.05*g2_)
@@ -129,6 +133,7 @@ def plaster(m):
     nm0=N(T,"SeparateXYZ");L(gg.outputs["Normal"],nm0.inputs[0]);old=AGE>2
     col=mix(T,"MIX",math_(T,"MULTIPLY",top,.35 if old else 1.),(.42,.35,.26,1) if old else (.60,.54,.45,1),(.26,.085,.055,1));col=mix(T,"MULTIPLY",rp(nz(.6),.38,.66),col,(.82,.75,.66,1));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",rp(nz(1.2,7,(2,2,.15)),.5,.72),math_(T,"MULTIPLY_ADD",math_(T,"ABSOLUTE",nm0.outputs[2]),-6.,.6,clamp=True)),col,(.55,.46,.37,1));pe=rp(nz(1.1,8,ro=.72),.44 if old else .60,.49 if old else .64);col=mix(T,"MIX",pe,col,(.40,.31,.22,1))
     nm=N(T,"SeparateXYZ");L(gg.outputs["Normal"],nm.inputs[0]);col=mix(T,"MIX",math_(T,"GREATER_THAN",nm.outputs[2],.985),col,(.47,.39,.29,1)) if True else col
+    if old:col=mix(T,"MULTIPLY",1.,col,(.42,.40,.37,1))   # 유적의 회랑 속은 그을음과 먼지로 어둡다
     bp=N(T,"Bump");bp.inputs["Distance"].default_value=.02;L(math_(T,"ADD",math_(T,"MULTIPLY",pe,-.5),math_(T,"MULTIPLY",nz(9),.35)),bp.inputs["Height"]);b=N(T,"BsdfPrincipled");b.inputs["Roughness"].default_value=.88;L(col,b.inputs["Base Color"]);L(bp.outputs[0],b.inputs["Normal"]);o=N(T,"OutputMaterial");L(b.outputs[0],o.inputs[0])
 def wood(m):
     """비바람 맞은 통나무: 세로결, 갈라짐, 회색 바램"""

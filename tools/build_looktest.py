@@ -91,17 +91,22 @@ def stone(g,poly,d0,dep,plane="wall",wear=1.,gap=.0012,layers=1,step=.075):
         for _ in range(rng.poisson(2.2)):w_=rng.uniform(.04,.20);c=c+min(.006*(1+rng.pareto(1.5)),w_/4,.035)*np.clip(1-np.abs(arc-rng.uniform(0,arc[-1]))/w_,0,1)**.6
     if WR<=1 and plane=="wall":
         c=c*rng.uniform(.8,2.6)
-        for _ in range(rng.poisson(1.5*min(1,wear)) if wear>.5 else 0):w_=rng.uniform(.03,.13);c=c+min(.004*(1+rng.pareto(1.6)),w_/4,.022)*np.clip(1-np.abs(arc-rng.uniform(0,arc[-1]))/w_,0,1)**.6
+        for _ in range(rng.poisson(1.5*min(1,wear)) if wear>.5 else 0):w_=rng.uniform(.03,.13);c=c+min(.0025*(1+rng.pareto(1.6)),w_/6,.005)*np.clip(1-np.abs(arc-rng.uniform(0,arc[-1]))/w_,0,1)**.6
+        c=np.minimum(c,.006)
+        if wear>.5 and rng.random()<.02:w_=rng.uniform(.025,.07);c=c+rng.uniform(.008,.016)*np.clip(1-np.abs(arc-rng.uniform(.1,.9)*arc[-1])/w_,0,1)**rng.uniform(.4,1.3)*(.35+1.1*fine(arc*8,sd+9))
         if len(edge):   # 아치 기둥의 바깥 모서리는 2~8 mm로 둥글게 닳는다
             ue=np.abs(np.abs(p[:,0,None]-np.asarray(edge)[None]).min(1)-PWH)<.02
             if ue.any():
                 for u_ in np.unique(np.round(p[ue,0],1)):   # 줄눈 가까이에 길이 5~14 cm, 깊이 1.6~3.4 cm. 크기와 수는 추정
-                    if rng.random()<.5:
+                    if rng.random()<.06:
                         zs_=p[ue,1];le=rng.uniform(.05,.14);zc=(zs_.min()+rng.uniform(0,.05)) if rng.random()<.5 else (zs_.max()-rng.uniform(0,.05));t_=np.clip(1-(np.abs(p[:,1]-zc)/(le*.5))**2,0,1)**.7;c=np.where(ue&(np.abs(p[:,0]-u_)<.1),np.maximum(c,rng.uniform(.016,.034)*t_*(.7+.6*fine(p[:,1]*9,int(rng.integers(1e5))))),c)
             if ue.any():c=np.where(ue,np.maximum(c,.0035+.006*rough(p[:,1]*1.,int(abs(p[0,0]*97))%9999+3)*8*rng.uniform(.5,1.2)),c)
         t0=np.radians(rng.normal(0,.06,2));dj=(rng.normal(0,.0018)+(p-p.mean(0))@t0)*wear
     elif plane=="floor" and WR<=1:t0=np.radians(rng.normal(0,.10,2));dj=(rng.normal(0,.0022)+np.clip((p-p.mean(0))@t0,-.003,.003))*wear
     else:dj=rng.normal(0,.0012+.0022*WR)*wear
+    if WR>1 and plane=="wall" and wear>.5 and len(edge):   # 유적: 아치 기둥의 바깥 모서리가 들쭉날쭉하게 떨어져 나갔다(정도는 추정)
+        ue=np.abs(np.abs(p[:,0,None]-np.asarray(edge)[None]).min(1)-PWH)<.02
+        if ue.any():c=np.where(ue,np.maximum(c,.010+.075*rough(p[:,1]*1.3,int(abs(p[0,0]*97))%9999+3)+.030*fine(p[:,1]*3,sd+7)),c)
     if WR>1 and plane=="wall" and wear>.5 and rng.random()<.08:dj+=rng.uniform(.008,.035);c=np.minimum(c+.010+.035*fine(arc*.6,sd+5),.08)
     def lay(q,dd):return np.c_[q[:,0],np.broadcast_to(dd,N),q[:,1]] if plane=="wall" else np.c_[q[:,0],q[:,1],np.broadcast_to(-dd,N)]
     f0=d0 if plane=="wall" else -d0
@@ -113,8 +118,17 @@ def stone(g,poly,d0,dep,plane="wall",wear=1.,gap=.0012,layers=1,step=.075):
     holes=[]
     if WR>1 and plane=="wall" and wear>.5 and poly.area>.12:
         inn=Polygon(b).buffer(0).buffer(-.03)
-        for _ in range(rng.poisson(min(3.,poly.area*1.9))):
-            a_=arc[-1]*rng.random();q=np.array(Polygon(b).exterior.interpolate(rng.random(),normalized=True).coords[0]);ce=np.array(poly.centroid.coords[0]);q=q+(ce-q)*rng.uniform(.12,.24);w_,h_=rng.uniform(.022,.07),rng.uniform(.02,.06);t_=np.linspace(0,2*np.pi,11)[:-1]
+        x0_,z0_,x1_,z1_=poly.bounds;hq=[]   # 꺾쇠 구멍: 가로 이음을 따라 0.7~1.3 m마다, 세로 이음은 가운데쯤(사진에서 본 배치, 간격은 추정)
+        pr_=rng.choice([.0,.35,.8],p=[.22,.40,.38])   # 돌마다 많고 적음이 다르다
+        for ze_,sg_ in((z0_,1),(z1_,-1)):
+            x_=x0_+rng.uniform(.12,.75)
+            while x_<x1_-.08:
+                if rng.random()<pr_:hq.append((x_,ze_+sg_*rng.uniform(.085,.20)))
+                x_+=rng.uniform(.45,1.7)
+        for xe_,sg_ in((x0_,1),(x1_,-1)):
+            if rng.random()<pr_*.6:hq.append((xe_+sg_*rng.uniform(.09,.18),z0_+(z1_-z0_)*rng.uniform(.3,.7)))
+        for q in hq:
+            q=np.array(q);k_=min(2.1,.75+.32*rng.pareto(1.5));w_,h_=k_*rng.uniform(.032,.062),k_*rng.uniform(.026,.048);t_=np.linspace(0,2*np.pi,11)[:-1]
             sq=np.maximum(np.abs(np.cos(t_)),np.abs(np.sin(t_)))**-.72;hp=np.c_[q[0]+w_*np.cos(t_)*sq*rng.uniform(.72,1.2,10),q[1]+h_*np.sin(t_)*sq*rng.uniform(.72,1.2,10)];H_=Polygon(hp)
             if H_.is_valid and inn.contains(H_) and all(not H_.buffer(.02).intersects(Polygon(x)) for x in holes):holes.append(hp)
     v=np.concatenate(rings);nv=len(v);bb=np.concatenate([b]+holes);tri=mapbox_earcut.triangulate_float64(bb.astype('f8'),np.cumsum([N]+[len(x) for x in holes]).astype('uint32')).reshape(-1,3)
@@ -254,7 +268,9 @@ def shaft(g,u,dc,z0,z1,rt,rb=30,H=None):
     e0=rng.choice([.5,.9,1.6]);e1=int(rng.integers(1e6))
     for a,b in hs:
         g0=.0012;c=.0008+.0012*rng.random()+(.003*WR if WR<=1 else .0016)*rng.random();zz=np.r_[b-g0,b-g0-c,np.linspace(b-.05,a+.05,5),a+g0+c,a+g0];rr=np.array([r(x) for x in zz]);rr[[0,-1]]-=c
-        lathe(g,np.c_[rr,zz],u,dc,wear=.8,er=e0 if WR>1 else 0.,es=e1)
+        if WR>1:du,dd_=np.clip(rng.normal(0,.010,2),-.022,.022);rr=rr*(1-abs(rng.normal(0,.016)))-.004   # 드럼마다 1~3 cm 어긋난다(추정)
+        else:du=dd_=0.
+        lathe(g,np.c_[rr,zz],u+du,dc+dd_,wear=.8,er=e0*rng.uniform(.6,2.2) if WR>1 else 0.,es=e1+int(z0*0+a*977) if WR>1 else e1)
 # ---------- 주두
 def ribbon(g,C,W,T):
     """중심선 C(Nx3), 폭벡터 W(Nx3), 두께벡터 T(Nx3)로 띠 덩어리"""
