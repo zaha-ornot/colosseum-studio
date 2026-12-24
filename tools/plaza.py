@@ -158,7 +158,7 @@ def selce(AO,BO,gz,pave,mat,width=8.):
             c=C+[i*TL,j*TL];o=np.full(n,20.)
             for _ in range(12):o+=(np.hypot(c[:,0]/(AO+o),c[:,1]/(BO+o))-1)*110
             o=np.clip(o,-60,400)
-            for q in np.where((o>pave+2.15-.75)&(o<pave+2.15+width))[0]:
+            for q in np.where((o>pave+2.15-.75)&(o<pave+2.15+width)&(np.hypot(c[:,0]/AO,c[:,1]/BO)>1))[0]:   # 건물 안쪽 점은 되풀이 계산이 수렴하지 않아 모래 위에 돌이 놓였다
                 v,f,_=ST[q];v=v.copy();v[:,:2]+=c[q];v[:,2]+=gz-np.clip((o[q]-(pave+2.15+width-3))/3,0,1)*.044;VS.append(v);FS.append(f+b);b+=len(v);cnt+=1
     v=np.concatenate(VS);f=np.concatenate(FS);tri=f[:,2]==f[:,3];f[tri]=f[tri][:,[0,1,2,2]];me=mesh_mixed("X_selce_est",v,f,tri,mat);bpy.context.scene.collection.objects.link(bpy.data.objects.new("X_selce_est",me));print("selce",cnt,"stones",len(f),"faces",n,"per tile")
 def mesh_mixed(name,v,f,tri,mat):

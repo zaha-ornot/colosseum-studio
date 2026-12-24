@@ -26,7 +26,7 @@ CC0라 의무는 없지만 적어 두기를 권한다:
 
 ## 섞이지 않았는지 확인한 방법
 
-- 두 자료의 파일 4개(`Athena.fbx`, `Athena_normals.png`, `Hermes.fbx`, `Hermes_normals.png`)만 든 새 폴더에서 `tools/statue_cc0_src/build.sh`로 처음부터 다시 만들며, 스크립트가 연 파일을 모두 적었다. 폴더 밖에서 읽은 자료는 이 네 파일뿐이었다. 지금의 `statues_cc0.blend`가 그 결과다.
+- 두 자료의 파일 4개(`Athena.fbx`, `Athena_normals.png`, `Hermes.fbx`, `Hermes_normals.png`)만 든 새 폴더에서 `tools/statue_cc0_src/build.sh`로 처음부터 다시 만들며, 스크립트가 연 파일을 모두 적었다. 폴더 밖에서 읽은 자료는 이 네 파일뿐이었다. 지금의 `statues_cc0.blend`는 같은 폴더에서 바뀐 단계만 다시 돌린 결과이고, 그때 연 외부 파일도 이 네 개뿐이다.
 - 스크립트에 브레시아, 헤카테, 페르가몬 자료를 읽는 줄이 없다.
 
 ## CC0 근거의 한계
