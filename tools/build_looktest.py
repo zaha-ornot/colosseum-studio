@@ -649,5 +649,8 @@ with bpy.data.libraries.load(R+"/build/blockout.blend") as (a,b):
 for x in b.objects:
     bpy.context.scene.collection.objects.link(x)
     if x.name=="floor_0":x.location.z-=.02   # 기울인 포장판 사이로 비례 모형 바닥이 올라오지 않게 내린다
+    elif x.type=="MESH":   # 바닥을 내린 만큼 벽 밑이 떠서 하늘이 비치지 않게, 벽 밑동을 바닥 아래로 늘인다
+        for v in x.data.vertices:
+            if abs(v.co.z)<.001:v.co.z=-.06
 bpy.ops.wm.save_as_mainfile(filepath=R+"/build/"+os.environ.get("OUT","looktest")+".blend",compress=True)
 print("모서리 돌",PE_[0])
