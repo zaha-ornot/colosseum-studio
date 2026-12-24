@@ -29,20 +29,20 @@ def velarium():
             for i in range(N+1):
                 f=i/N
                 for h in range(H+1):
-                    p=-.5+q+h/H;g=np.clip(p,-.5+GAP/4.4,2.5-GAP/4.4);j=int(np.floor(g));w=g-j;Q=rope(3*b+j,f)*(1-w)+rope(3*b+j+1,f)*w;Q[2]-=(.30*(1-f)+.10)*4*w*(1-w);P.append(Q+[0,0,.03])
+                    p=-.5+q+h/H;g=np.clip(p,-.5+GAP/4.4,2.5-GAP/4.4);j=int(np.floor(g));w=g-j;Q=rope(3*b+j,f)*(1-w)+rope(3*b+j+1,f)*w;Q[2]-=(.50*(1-f)+.15)*4*w*(1-w);P.append(Q+[0,0,.03])
             for i in range(N):
-                for h in range(H):a=i0+i*(H+1)+h;F.append((a,a+H+1,a+H+2,a+1));mi.append(0)
+                for h in range(H):a=i0+i*(H+1)+h;F.append((a,a+1,a+H+2,a+H+1));mi.append(0)
     def tube(L,r,close=False):   # 네모 단면 밧줄
         L=np.array(L);n=len(L);d=np.roll(L,-1,0)-np.roll(L,1,0) if close else np.gradient(L,axis=0);d/=np.linalg.norm(d,axis=1)[:,None];a=np.cross(d,[0,0,1.]);a/=np.linalg.norm(a,axis=1)[:,None];c=np.cross(a,d);i0=len(P)
         for q in range(n):
             for m in range(6):P.append(L[q]+r*(math.cos(m*math.pi/3)*a[q]+math.sin(m*math.pi/3)*c[q]))
         for q in range(n if close else n-1):
             for m in range(6):F.append(tuple(i0+z for z in(q*6+m,q*6+(m+1)%6,((q+1)%n)*6+(m+1)%6,((q+1)%n)*6+m)));mi.append(1)
-    for j in range(240):tube([rope(j,f)-[0,0,.03] for f in np.linspace(0,1,N+1)],.030)
+    for j in range(240):tube([rope(j,f)-[0,0,.03] for f in np.linspace(0,1,N+1)],.045)
     tube(T,.05,True);tube(I,.09,True)
     o=bpy.data.objects["velarium_hypothesis"];o.data.materials.append(bpy.data.materials["wood"]);mesh(o,P,F,mi,True);p=np.array(P);print("차양",len(F),"면, 높이 %.2f~%.2f"%(p[:,2].min(),p[:,2].max()))
 def vomitoria():
-    """관중석 출입구: 비례 모형은 2.5 m 안쪽을 벽으로 막아 두어 해가 정면으로 드는 쪽에서 메워진 판처럼 보인다. 그 끝벽을 빼 어두운 통로로 이어지게 하고, 두께 없는 옆 칸막이에 치수표의 두께(side_t)를 준다"""
+    """관중석 출입구: 비례 모형은 2.5 m 안쪽을 벽으로 막아 두어 해가 정면으로 드는 쪽에서 메워진 판처럼 보인다. 그 끝벽을 5 m 뒤로 물려 어두운 통로로 이어지게 하고, 두께 없는 옆 칸막이에 치수표의 두께(side_t)를 준다"""
     t=np.linspace(0,2*np.pi,40001);PER=np.hypot(*np.diff(np.c_[AO*np.cos(t),BO*np.sin(t)],axis=0).T).sum();O=cavea.openings(J,V,PER);o=bpy.data.objects["cavea"];v=np.array([q.co[:] for q in o.data.vertices]);F=[tuple(p.vertices) for p in o.data.polygons];K=[]
     ends=[]
     for q in O:_,xe,z,ze,_=cavea.inner(q);ends.append((q["U"],DEP-xe,z,ze))
@@ -51,7 +51,13 @@ def vomitoria():
         p=v[list(f)];a,b=p[:,2].min(),p[:,2].max();c=p[:,:2].mean(0)
         if any(abs(a-z)<.002 and abs(b-ze)<.002 and np.hypot(*(c-[X,Y]))<1.6 and np.ptp(p[:,2])>.5 for X,Y,z,ze in E):n+=1;continue
         K.append(f)
-    mesh(o,v,K);o=bpy.data.objects["cavea_vomitoria_sides"];v=np.array([q.co[:] for q in o.data.vertices]);P=[tuple(p.vertices) for p in o.data.polygons];W=[];G=[]
+    mesh(o,v,K);m=bpy.data.materials.new("vom_dark");m.use_nodes=True;m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value=(.10,.085,.07,1);W=[];G=[]   # 끝벽 뒤로 5 m 이어지는 어두운 통로(X). 비워 두면 좌석 밑으로 바깥이 비친다
+    for q,(U,d,z,ze) in zip(O,ends):
+        h=(q["w"]+q["bt"])*PER/(PER-2*math.pi*(DEP-(q["xs"]+q["xw"])/2));i=len(W)
+        for dd in(d+.03,d-5.):
+            for u,zz in((U-h,z),(U+h,z),(U+h,ze),(U-h,ze)):W.append((*map(float,ring(AO,BO,np.interp(u%PER,s,t),dd)),zz))
+        G+=[(i+a,i+(a+1)%4,i+4+(a+1)%4,i+4+a) for a in range(4)]+[(i+4,i+5,i+6,i+7)]
+    e=bpy.data.objects.new("vomitoria_passage",bpy.data.meshes.new("p"));sc.collection.objects.link(e);e.data.materials.append(m);mesh(e,W,G);o=bpy.data.objects["cavea_vomitoria_sides"];v=np.array([q.co[:] for q in o.data.vertices]);P=[tuple(p.vertices) for p in o.data.polygons];W=[];G=[]
     for a,b in zip(P[::2],P[1::2]):
         for f,g in((a,b),(b,a)):
             A,B=v[list(f)],v[list(g)];d=B-A;d[:,2]=0;d/=np.linalg.norm(d,axis=1)[:,None];i=len(W);m=len(f);W+=list(A)+list(A+d*J["vomitoria_profile"]["side_t"]);G+=[tuple(range(i,i+m)),tuple(range(i+2*m-1,i+m-1,-1))]+[(i+q,i+(q+1)%m,i+m+(q+1)%m,i+m+q) for q in range(m)]

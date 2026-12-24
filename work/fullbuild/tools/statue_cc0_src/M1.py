@@ -48,7 +48,7 @@ if __name__=='__main__':
     if k=='M3':
         W=np.array(RA3[-1]);dish=[ell(W+np.array([.005,-.135,.030]),(.078,.078,.012)),ell(W+np.array([.005,-.135,.040]),(.020,.020,.010))]
         V,F=make('M3',RA3,([.03,-.98,.08],[-.15,0,-1]),dict(at=(.0,.024,1.650),yaw=-14,pitch=-4),21,extra=lambda r:dish)
-    V=slim(V);H=carved(*{'M1':('D',(.0,.024,1.650),16),'M2':('E',(0,.024,1.650),-20,3,1.65,0,True),'M3':('F',(.0,.024,1.650),-14,-4)}[k]);np.savez(k+'.npz',v=V,f=F,hv=H[0],hf=H[1]);V,F=join((V,F),H)
+    V=slim(V);H=carved(*{'M1':('D',(.0,.024,1.660),16),'M2':('E',(0,.024,1.660),-20,3,1.65,0,True),'M3':('F',(.0,.024,1.650),-14,-4)}[k]);np.savez(k+'.npz',v=V,f=F,hv=H[0],hf=H[1]);V,F=join((V,F),H)
     from ml import shot;I=[]
     for yw,p in((-25,35),(25,35),(70,30),(0,20)):   # 아래에서 올려본 모습
         w=rot(V,np.zeros(3),(0,0,1),-yw);p=np.radians(p);w=np.c_[w[:,0],w[:,1]*np.cos(p)+w[:,2]*np.sin(p),-w[:,1]*np.sin(p)+w[:,2]*np.cos(p)];I.append(shot(w,F,0,(-.55,.55,-.25,1.75),420))

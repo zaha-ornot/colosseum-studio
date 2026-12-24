@@ -37,9 +37,9 @@ def face(v,inv=False):   # 얼굴이 -Y를 보게 세운 좌표(drape.head의 ro
 def beard(p,n,rng):
     """짧게 말린 수염(X): 턱과 뺨 아래, 콧수염에 쉼표꼴 뭉치를 겹쳐 얹는다. p는 얼굴 좌표"""
     c=np.array([0,-.018]);th=np.arctan2(p[:,0]-MX,-(p[:,1]-c[1]));R_=.052;s_=th*R_;z=p[:,2];h=np.zeros(len(p))
-    zt=np.interp(np.abs(s_),[0,.012,.020,.045,.062,.075],[MZ-.015,MZ-.009,MZ+.004,MZ+.012,MZ+.030,MZ+.036]);zb=np.interp(np.abs(s_),[0,.03,.06,.075],[MZ-.050,MZ-.042,MZ-.020,MZ+.002])
-    m=ss(zt-z,-.002,.005)*ss(z-zb,-.002,.006)*(1-ss(np.abs(s_),.068,.078))*(1-ss(n[:,1],.2,.6))*ss(n[:,2],-.93,-.55)
-    L_=[(a,b) for j,b in enumerate(np.arange(MZ-.052,MZ+.040,.0068)) for a in np.arange(-.078,.078,.0088)+(j%2)*.0044]
+    zt=np.interp(np.abs(s_),[0,.012,.020,.045,.062,.075],[MZ-.009,MZ-.004,MZ+.002,MZ+.012,MZ+.024,MZ+.034]);zb=np.interp(np.abs(s_),[0,.03,.06,.075],[MZ-.027,MZ-.022,MZ+.000,MZ+.018])   # 턱 밑과 목에는 두지 않는다
+    m=ss(zt-z,-.002,.005)*ss(z-zb,-.002,.006)*(1-ss(np.abs(s_),.068,.078))*(1-ss(n[:,1],.2,.6))*ss(n[:,2],-.90,-.50)
+    L_=[(a,b) for j,b in enumerate(np.arange(MZ-.034,MZ+.040,.0068)) for a in np.arange(-.078,.078,.0088)+(j%2)*.0044]
     for a,b in L_:
         a+=rng.normal(0,.0014);b+=rng.normal(0,.0012);sg=(np.sign(a) or 1)*(1 if rng.random()<.8 else -1);an=np.radians(-90+sg*rng.uniform(5,38));w=rng.uniform(.0040,.0058);l=rng.uniform(.0072,.0100);A=rng.uniform(.7,1.15)
         k=(np.abs(s_-a)<.014)&(np.abs(z-b)<.014);x,y=s_[k]-a,z[k]-b;u=x*np.cos(an)+y*np.sin(an);q=-x*np.sin(an)+y*np.cos(an)-sg*u*u/.016;w_=w*np.clip(1.05-.55*(u/l+.2)**2,.15,1);r=q/w_
@@ -53,7 +53,7 @@ if __name__=='__main__':
         v,f=hi();a,b=np.load('head0.npz')['v'],np.load('head1.npz')['v'];ca,cb=a.mean(0),b.mean(0);U,_,Vt=np.linalg.svd((a-ca).T@(b-cb));R=U@Vt;print('맞춤 오차',np.abs((a-ca)@R+cb-b).max());v=(v-ca)@R+cb;v,f=cut(v,f,(0,0,-.118),(.25,0,-1.));v,f=big(v,f);np.savez('head2raw.npz',v=v,f=f)
     d=np.load('head2raw.npz');v,f=vox(d['v'],d['f'],.0009);v=relax(v,f,np.ones(len(v)),3);v=face(v);print(len(f),flush=True)
     sd=smooth(v,f,55.);n=vn(sd,f);dt=((v-sd)*n).sum(1);ro=smooth(np.c_[np.abs(dt)]*np.ones((1,3)),f,250.)[:,0];g=ss(ro,.00022,.00050)*ss(v[:,2],-.075,-.05);print('결 깊이',np.percentile(np.abs(dt),[50,90,99]),np.percentile(ro,[20,50,80]))
-    k=(v[:,2]<-.035)&(v[:,2]>-.09);MX=-.004;MZ=float(os.environ.get('MZ','-.054'))   # 입 가운데(그림으로 확인)
+    k=(v[:,2]<-.035)&(v[:,2]>-.09);MX=-.004;MZ=float(os.environ.get('MZ','-.052'))   # 입 가운데(그림으로 확인)
     for K,gh in(('D',.95),('E',.80),('F',1.10)):
         w=v+n*(dt*(.35+gh*g))[:,None]
         if K=='E':w=w+n*beard(v,n,np.random.default_rng(3))[:,None]

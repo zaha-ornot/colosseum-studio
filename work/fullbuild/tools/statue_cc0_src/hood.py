@@ -24,7 +24,8 @@ for i,a in enumerate(u):
 rng=np.random.default_rng(4);U=u[:,None];q=zt-G[...,2];n1=noise((nu,nw),(40,60),rng);n2=noise((nu,nw),(28,45),rng);n3=noise((nu,nw),(14,40),rng)
 ph=np.pi*(7.5*U)+1.7*n1+.3*n3;A=.0125*ss(q,.05,.36)*np.clip(1+.4*n2,.3,1.6)+.0022*ss(q,.0,.10);h=prof(ph)
 e=np.exp(-((1-np.abs(U))/.035)**2)*.010*ss(np.degrees(np.arccos(np.clip(1,-1,1)))*0+q,zt-zhair,zt-zhair+.02)      # 앞 가장자리의 도톰한 단
-n=nrm(gf_(G,3));G=G+n*(.017+A*h+e)[...,None]
+n=nrm(gf_(G,3));q0=G-np.array([C[0],C[1],HZ-.02]);q0/=np.linalg.norm(q0,axis=2)[...,None];k=(ss(np.abs(U),.72,.90)*(1-ss(q,.10,.24)))[...,None];n=n*(1-k)+q0*k;n/=np.linalg.norm(n,axis=2)[...,None]   # 이마 위 앞단: 법선이 뒤집혀 톱니처럼 울던 자리를 머리 중심에서 바깥쪽으로 편다
+G=G+n*(.017+A*h*(1-.8*k[...,0])+e*(1-.35*k[...,0]))[...,None];g=np.stack([gf(G[...,i],(1.5,7),mode='nearest') for i in range(3)],-1);G=G*(1-k)+g*k
 G[:,0]=[*C,zt+.020];k=ss(np.arange(nw),0,26)[None,:,None];G=G*k+(1-k)*np.stack([G[...,0],G[...,1],np.minimum(G[...,2].max(),zt+.020)-.9*((G[...,0]-C[0])**2+(G[...,1]-C[1])**2)/.09],-1);b=shell(G,.020);x=v.copy()
 if K=='M3':V,F=vox(*join((v,f),b),.0023)
 else:V,F=vox(*join((v,f),b),.0021)

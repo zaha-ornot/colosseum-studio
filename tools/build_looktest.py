@@ -25,6 +25,7 @@ _tab=rng.random(4096)
 def ns(x,seed=0):
     x=np.asarray(x,float)+seed*17.31;i=np.floor(x).astype(int);f=x-i;f=f*f*(3-2*f);return _tab[i%4096]*(1-f)+_tab[(i+1)%4096]*f
 WR=max(0.,AGE-1.)   # 0=갓 지은 상태, 1.6=오늘날 유적
+RAW=.30 if WR>1 else 1.   # 유적판의 깨짐은 대부분 weather_ruin.py가 만든다. 여기서는 큰 덩어리만 조금 낸다
 def rough(x,sd,thr=0):
     """각진 깨짐 0~1: 구간마다 있거나 없고, 경계가 뚝 끊기며, 안쪽 면은 기울어진 평면"""
     x=np.asarray(x,float);out=np.zeros_like(x)
@@ -32,7 +33,7 @@ def rough(x,sd,thr=0):
         y=x*f+sd*.731+f;i=np.floor(y).astype(int);t=y-i;h=lambda k:_tab[(i*7+k*131+sd%977)%4096]
         lo=h(1)*.45;hi=lo+.2+h(2)*.5;on=(h(3)<pr*min(1.6,WR)/1.6*1.35)&(t>lo)&(t<hi);q=(t-lo)/(hi-lo)
         out=np.maximum(out,on*am*(.25+.75*h(4))*(h(5)*(1-q)+h(6)*q)*1.15)
-    return out*min(1.,WR/1.4)**2
+    return out*min(1.,WR/1.4)**2*RAW
 def fine(x,sd):
     x=np.asarray(x,float);k=np.floor(x*38+sd*.37).astype(int);return (ns(x*9,sd)*.35+ns(x*26,sd+3)*.3+_tab[(k*13+sd)%4096]*.35)
 def n2(x,z,f,sd):
@@ -119,7 +120,8 @@ def stone(g,poly,d0,dep,plane="wall",wear=1.,gap=.0012,layers=1,step=.075):
     if WR>1 and plane=="wall" and wear>.5 and poly.area>.12:
         inn=Polygon(b).buffer(0).buffer(-.03)
         x0_,z0_,x1_,z1_=poly.bounds;hq=[]   # 꺾쇠 구멍: 가로 이음을 따라 0.7~1.3 m마다, 세로 이음은 가운데쯤(사진에서 본 배치, 간격은 추정)
-        pr_=rng.choice([.0,.35,.8],p=[.22,.40,.38])   # 돌마다 많고 적음이 다르다
+        pr_=0.   # 꺾쇠 구멍은 weather_ruin.py가 이음 위에 낸다
+        _=rng.choice([.0,.35,.8],p=[.22,.40,.38])   # 돌마다 많고 적음이 다르다
         for ze_,sg_ in((z0_,1),(z1_,-1)):
             x_=x0_+rng.uniform(.12,.75)
             while x_<x1_-.08:
@@ -180,7 +182,7 @@ def chunks(q,nn,cv,length,rate):
     """떨어져 나간 덩어리: (길이 위치, 기준점, 방향, 깊이, 기울기, 씨앗). 몰딩 윤곽과 상관없이 평면으로 잘린다"""
     out=[];w=cv*(q[:,0]-q[:,0].min()+.01)**2.2
     if WR<=1 or w.sum()<=0:return out
-    for _ in range(rng.poisson(rate*length)):
+    for _ in range(rng.poisson(rate*length*.7)):
         i=rng.choice(len(q),p=w/w.sum());a=math.atan2(nn[i,1],nn[i,0])+rng.normal(0,.28);d=min(.15,.018*(1+rng.pareto(1.25)));out.append((rng.uniform(0,length),q[i].copy(),np.array([math.cos(a),math.sin(a)]),d,rng.uniform(.06,.30),rng.uniform(.06,.30) if rng.random()<.7 else rng.uniform(.5,1.2),rng.integers(1e6)))
     return out
 _SC=None

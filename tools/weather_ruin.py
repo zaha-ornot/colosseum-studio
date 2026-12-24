@@ -1,7 +1,7 @@
 """유적판의 닳음. build_looktest.py가 만든 돌들을 가는 격자로 다시 짜서 한 덩어리로 만들고, 모서리를 고르지 않게 깎고, 바위 스캔(CC0)의 굴곡으로 파낸다.
 사용: python3 tools/weather_ruin.py [입력=lt_aged_raw] [출력=lt_aged] [첫칸 끝칸]
 정도와 위치는 사진(reference/photos, 저장소에 없음)을 눈으로 맞춘 추정(X)이다. 유적판은 사진 비교용이고 촬영에는 쓰지 않는다."""
-import bpy,sys,os,json,time
+import bpy,bmesh,sys,os,json,time
 import numpy as np
 from scipy import sparse
 from PIL import Image
@@ -14,6 +14,7 @@ t=np.linspace(0,2*np.pi,40001);xy=np.c_[AO*np.cos(t),BO*np.sin(t)];s=np.r_[0,np.
 def bend(v):a=np.interp(np.mod(v[:,0],PER),s,t);return np.c_[(*ring(AO,BO,a,v[:,1]),v[:,2])]
 KB=[float(x) for x in a_[2:4]] or [2.6,12.4]
 VOX=float(os.environ.get("VOX",".018"));NEAR=4.3   # 카메라에 가까운 칸
+HEAVY=[(3.9,16.5,.85,5.,1.),(3.5,9.5,1.1,3.,1.),(5.6,21.5,.9,1.6,.8),(7.2,14.,.5,3.,.7)]   # (칸, 높이, 폭, 높이폭, 세기) 크게 상한 자리. 사진처럼 가까운 칸이 심하다(추정)
 rng=np.random.default_rng(80);T3=rng.random((64,64,64)).astype("f4")
 def vn(p,f,sd=0):
     """3차원 값 잡음 0~1"""
@@ -43,7 +44,9 @@ bpy.ops.wm.open_mainfile(filepath=f"{R}/build/{SRC}.blend");T0=time.time()
 NAMES=[o.name for o in bpy.data.objects if o.type=="MESH" and o.data.attributes.get("flat") and o.name.split("_L")[0] in("wall","columns","capitals","mould","entab","dado","corridor_out")and o.name[-1] in "123"]
 raw=[];pre={}
 for n in NAMES:
-    m=bpy.data.objects[n].data;k=len(m.vertices);v=np.empty(k*3,"f");m.attributes["flat"].data.foreach_get("vector",v);v=v.reshape(-1,3)
+    m=bpy.data.objects[n].data.copy();b=bmesh.new();b.from_mesh(m);be=[e for e in b.edges if e.is_boundary]   # 뒤가 열린 기둥과 받침을 막는다. 열려 있으면 격자로 짤 때 사라진다
+    if be:nf=len(b.faces);bmesh.ops.holes_fill(b,edges=be,sides=0);print(n,"뒤 막음",len(b.faces)-nf,"남은 열린 모서리",sum(e.is_boundary for e in b.edges));bmesh.ops.recalc_face_normals(b,faces=b.faces);b.to_mesh(m)
+    b.free();k=len(m.vertices);v=np.empty(k*3,"f");m.attributes["flat"].data.foreach_get("vector",v);v=v.reshape(-1,3)
     sid=np.empty(k,"f");m.attributes["sid"].data.foreach_get("value",sid)
     lt=np.empty(len(m.polygons),"i");m.polygons.foreach_get("loop_total",lt);lv=np.empty(len(m.loops),"i");m.loops.foreach_get("vertex_index",lv);o=np.argsort(sid,kind="stable");g=np.r_[0,np.nonzero(np.diff(sid[o]))[0]+1];U,W=v[o,0],v[o,2];raw.append((n,v,sid,lt,lv));pre[n]=(o,g,np.r_[g[1:],len(o)],np.minimum.reduceat(U,g),np.maximum.reduceat(U,g),np.minimum.reduceat(W,g),np.maximum.reduceat(W,g))
 def soup(u0,u1,z0,z1):
@@ -80,31 +83,35 @@ def chunk(u0,u1,z0,z1,vx,idx):
     # 이음: 이웃 꼭짓점의 돌 번호가 다른 곳
     j=np.zeros(n);df=np.abs(sid[e[:,0]]-sid[e[:,1]])>1e-6;j[e[df].ravel()]=1;j=sm_(j,.022);j=np.clip(j/.55,0,1)
     heavy=step(fb(p0*[1,.4,.8],.16,3,2),.50,.66)   # 칸 단위로 많이 상한 자리
+    for hb,hz,ru,rz,am in HEAVY:heavy=np.maximum(heavy,am*np.exp(-((p0[:,0]/B-hb)/ru)**2-((p0[:,2]-hz)/rz)**2))
     up=np.clip(N1[:,2],0,1);x1=((p-P1)*N1).sum(1);x2=((p-P2)*N1).sum(1)
-    w1=.45+.55*step(fb(p0,1.3,5),.35,.62);y=p-N1*(np.maximum(x1,0)*w1)[:,None]+N1*(np.maximum(-x1,0)*.35)[:,None]
-    sp=step(fb(p0,2.1,9)+.10*heavy,.55,.63)   # 덩어리가 떨어진 자리
-    y=y-N1*(np.maximum(((y-P2)*N1).sum(1),0)*sp*.95)[:,None]
+    w1=.55+.45*step(fb(p0,1.3,5),.35,.62);y=p-N1*(np.maximum(x1,0)*w1)[:,None]+N1*(np.maximum(-x1,0)*.35)[:,None]
+    sp=step(fb(p0,2.1,9)+.12*heavy,.50,.60)   # 덩어리가 떨어진 자리
+    y=y-N1*(np.maximum(((y-P2)*N1).sum(1),0)*sp)[:,None]
     ex=np.clip(np.maximum(x2,0)/.022,0,1)   # 드러난 모서리일수록 깊이 파인다
     a=tri(p0,N1,TX["rock_08"],1.35);b=tri(p0,N1,TX["worn_rock_natural_01"],.9);c=tri(p0,N1,TX["rock_06"],2.3)
-    dep=np.maximum(0,a+.3)*(.0022+.0075*ex*(.35+.65*sp)+.0055*heavy)+np.maximum(0,b)*(.0014+.004*ex+.003*heavy)+np.maximum(0,c-.3)*(.011*sp*ex+.016*heavy*step(fb(p0,.9,21),.5,.62))
+    dep=np.maximum(0,a+.3)*(.0022+.016*ex*(.30+.70*sp)+.0055*heavy)+np.maximum(0,b)*(.0014+.004*ex+.003*heavy)+np.maximum(0,c-.3)*(.024*sp*ex+.016*heavy*step(fb(p0,.9,21),.5,.62))
     dep+=j*(.002+.030*step(fb(p0,1.9,13),.50,.72)*(1+.8*heavy))   # 벌어진 이음은 드물고, 폭과 깊이가 이어지며 바뀐다
+    c2=np.clip(.55+.35*c,0,1.4);dep+=ex**.6*(.026*step(fb(p0,1.0,51),.48,.60)+.125*heavy*step(fb(p0,1.25,53)+.05*b,.36,.58))*c2   # 아치 테와 몰딩이 뭉텅이로 떨어져 나간 자리
+    pa=step(fb(p0*[1,1,1.5],.75,57)+.09*(fb(p0,5.,59)-.5)+.022*c+.016*a+.10*heavy,.61,.66)*(N1[:,1]<.5);dep+=pa*((.008+.024*heavy)*(.7+.3*c2)+.012*np.maximum(0,c)+.008*np.maximum(0,a)+.006*np.maximum(0,b))   # 벽면이 한 겹 벗겨진 자리: 경계는 바위 결을 따라 들쭉날쭉하고 안쪽은 거칠다
+    dep+=heavy*(.018*np.maximum(0,c+.2)+.007*np.maximum(0,b))*step(fb(p0,.6,61),.35,.6)
     # 드럼은 배가 1~2 cm 흔들린다
     dep+=.011*step(fb(p0,.75,31),.45,.75)
     # 꺾쇠 구멍: 이음 위에 짝으로
     fr=np.nonzero((j>.75)&(N1[:,1]<-.9)&(p0[:,1]<.75))[0]
     if len(fr):
-        r_=np.random.default_rng(1000+idx);pick=r_.permutation(fr);pt=p0[pick[:4000]];cell=np.floor(pt[:,[0,2]]/[.55,.45]).astype(int);_,ui=np.unique(cell,axis=0,return_index=True);pt=pt[ui];pt=pt[r_.random(len(pt))<.50*step(fb(pt,.35,41,2),.36,.60)+.05];G=[]
+        r_=np.random.default_rng(1000+idx);pick=r_.permutation(fr);pt=p0[pick[:4000]];cell=np.floor(pt[:,[0,2]]/[.55,.45]).astype(int);_,ui=np.unique(cell,axis=0,return_index=True);pt=pt[ui];pt=pt[r_.random(len(pt))<.34*step(fb(pt,.35,41,2),.42,.66)+.03];G=[]
         for q in pt:
             k=1 if r_.random()<.45 else 2;dx=r_.uniform(.08,.15)
-            for i in range(k):G.append((q[0]+(i*2-1)*dx*(k>1),q[2]+r_.normal(0,.012),r_.uniform(.022,.040)*(1+.5*(r_.random()<.15)),r_.uniform(.020,.034),r_.uniform(.05,.11)))
+            for i in range(k):G.append((q[0]+(i*2-1)*dx*(k>1),q[2]+r_.normal(0,.012),r_.uniform(.022,.044)*(1+.9*(r_.random()<.2)),r_.uniform(.020,.034),r_.uniform(.05,.11)))
         from scipy.spatial import cKDTree
         mk=np.nonzero((N1[:,1]<-.75)&(p0[:,1]<.8))[0];K=cKDTree(p0[mk][:,[0,2]])
         for gx,gz,rx,rz,gd in G:
             ii=mk[K.query_ball_point((gx,gz),.09)]
             if not len(ii):continue
-            wob=1+.35*(vn(p0[ii],22,idx%50)-.5)*2;h=np.hypot((p0[ii,0]-gx)/rx,(p0[ii,2]-gz)/rz)/wob;dep[ii]=np.maximum(dep[ii],gd*step(-h,-1.25,-.72))
+            wob=1+.35*(vn(p0[ii],22,idx%50)-.5)*2;h=(np.abs((p0[ii,0]-gx)/rx)**3+np.abs((p0[ii,2]-gz)/rz)**3)**(1/3)/wob;dep[ii]=np.maximum(dep[ii],gd*step(-h,-1.25,-.72))
             holes+=1
-    y=y-N1*dep[:,None];y=y*.7+.3*(M@y)
+    y=y-N1*dep[:,None];y=y*.85+.15*(M@y)
     cf=p0[f].mean(1);kf=(cf[:,0]>=u0)&(cf[:,0]<u1)&(cf[:,2]>=z0)&(cf[:,2]<z1);f=f[kf];us=np.zeros(n,bool);us[f]=1;mp=np.cumsum(us)-1;y=y[us];sid=sid[us];f=mp[f]
     m=bpy.data.meshes.new(f"ruin_{idx}");m.vertices.add(len(y));m.vertices.foreach_set("co",bend(y).astype("f").ravel());m.loops.add(f.size);m.loops.foreach_set("vertex_index",f.astype("i").ravel());m.polygons.add(len(f));m.polygons.foreach_set("loop_start",np.arange(0,f.size,4).astype("i"));m.update(calc_edges=True)
     m.attributes.new("flat","FLOAT_VECTOR","POINT").data.foreach_set("vector",y.astype("f").ravel());m.attributes.new("sid","FLOAT","POINT").data.foreach_set("value",sid);m.shade_smooth();m.materials.append(MT)
@@ -119,8 +126,8 @@ for k in np.arange(KB[0],KB[1],.5):
 print("꺾쇠 구멍",holes)
 # 새로 짠 자리의 원래 면을 지운다
 zl,zh=ZR[0][0],ZR[-1][1]
-for n,v,sid,lt,lv in raw:
-    m=bpy.data.objects[n].data;st=np.r_[0,np.cumsum(lt)[:-1]];cu=np.add.reduceat(v[lv,0],st)/lt;cz=np.add.reduceat(v[lv,2],st)/lt;kill=(cu>=KB[0]*B)&(cu<KB[1]*B)&(cz>=zl)&(cz<zh)&(np.add.reduceat(v[lv,1],st)/lt<2.75)
+for n in NAMES:
+    m=bpy.data.objects[n].data;v=np.empty(len(m.vertices)*3,"f");m.attributes["flat"].data.foreach_get("vector",v);v=v.reshape(-1,3);lt=np.empty(len(m.polygons),"i");m.polygons.foreach_get("loop_total",lt);lv=np.empty(len(m.loops),"i");m.loops.foreach_get("vertex_index",lv);st=np.r_[0,np.cumsum(lt)[:-1]];cu=np.add.reduceat(v[lv,0],st)/lt;cz=np.add.reduceat(v[lv,2],st)/lt;kill=(cu>=KB[0]*B)&(cu<KB[1]*B)&(cz>=zl)&(cz<zh)&(np.add.reduceat(v[lv,1],st)/lt<2.75)
     if not kill.any():continue
-    import bmesh;b=bmesh.new();b.from_mesh(m);b.faces.ensure_lookup_table();bmesh.ops.delete(b,geom=[b.faces[i] for i in np.nonzero(kill)[0]],context="FACES");b.to_mesh(m);b.free()
+    b=bmesh.new();b.from_mesh(m);b.faces.ensure_lookup_table();bmesh.ops.delete(b,geom=[b.faces[i] for i in np.nonzero(kill)[0]],context="FACES");b.to_mesh(m);b.free()
 bpy.data.node_groups.remove(NG);bpy.ops.wm.save_as_mainfile(filepath=f"{R}/build/{DST}.blend",compress=False);print("저장",DST,f"{tot/1e6:.1f}M 면 {time.time()-T0:.0f}초")

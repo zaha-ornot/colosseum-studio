@@ -30,8 +30,10 @@ python tools/check_dimensions.py                       치수 점검
 python tools/check_orders.py && python tools/check_plan.py
 python tools/build_blockout.py                         비례 모형 -> build/blockout.blend
 python tools/build_looktest.py 2 17                    완전판 -> build/looktest.blend
-AGE=2.6 OUT=lt_aged python tools/build_looktest.py 2 17   유적판 (환경 변수로 준다)
+AGE=2.6 OUT=lt_aged_raw python tools/build_looktest.py 2 17   유적판 바탕 (환경 변수로 준다)
+VOX=.013 python tools/weather_ruin.py lt_aged_raw lt_aged 2.6 12.4   유적판의 닳음 -> build/lt_aged.blend (약 10분)
 python tools/check_looktest.py looktest                형상 점검, "실패 0"이어야 함
+                                                       유적판은 닳기 전 바탕(lt_aged_raw)으로 점검한다
 python tools/check_podium.py                           관중석 점검
 python tools/render_finals.py 1100 32 [장면이름 ...]   본 렌더 -> build/final/
 ```
