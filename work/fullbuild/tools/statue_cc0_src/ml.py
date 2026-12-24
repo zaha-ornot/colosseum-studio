@@ -1,7 +1,7 @@
 import os
 import numpy as np
 from PIL import Image
-D=os.environ.get('CC0_IN','/home/user/colosseum-studio/work/research/statues/')   # 여기서 읽는 것은 keijiro_ThreeDScans의 Athena, Hermes(fbx, normals.png)뿐
+D=os.environ.get('CC0_IN',os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../research/statues/'))   # 여기서 읽는 것은 keijiro_ThreeDScans의 Athena, Hermes(fbx, normals.png)뿐
 def stl(p):
     b=np.fromfile(p,dtype=np.dtype([('n','<f4',3),('v','<f4',(3,3)),('a','<u2')]),offset=84)
     v=b['v'].reshape(-1,3);u,i=np.unique(v,axis=0,return_inverse=True);return u.astype(np.float64),i.reshape(-1,3)

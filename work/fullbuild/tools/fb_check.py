@@ -151,6 +151,7 @@ for sd,nm in((0,"바깥 면"),(1,"회랑 쪽 면")):
     ok(f"이음새 ±10 cm, {nm}: 완전히 뚫린 광선",max(x[3] for x in Q)<=max(x[3] for x in C_),f"이음새 {[x[3] for x in Q]}, 비교 {[x[3] for x in C_]} ({len(ZF)*len(UF)}개 중)")
     if "-v" in sys.argv:
         for L,t_ in((Q,"이음새"),(C_,"비교")):
+            if sd==0:print("    6 mm 넘는 줄:",t_,[(k,round(float(ZF[i]),2),float(b_[i]),round(float(UF[at[i]])*1000)) for k,b_,at,_ in L for i in np.flatnonzero(b_>6)])
             for k,b_,at,_ in L[:4]:print("   ",t_,k,[(round(float(ZF[i]),2),float(b_[i]),round(float(UF[at[i]])*1000)) for i in np.argsort(-b_)[:6]])
 # 반복: 칸마다 세로 줄눈 자리(칸 중심 기준)를 비교
 du=sorted({y.split("_",1)[1] for x in hsh.values() if len(x)>1 for y in x});ok("완전히 같은 메시 없음(주두, 방패 제외; LOD1은 마모가 없어 매끈한 부재가 같을 수 있음)",not [x for x in du if x not in("shields","X_light_block")] or LOD!="0",du)
