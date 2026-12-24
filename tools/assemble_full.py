@@ -22,7 +22,11 @@ for o in bpy.data.objects:
         for i,m in enumerate(o.data.materials):
             if m:o.data.materials[i]=base[m.name.split(".")[0]]
 for o in bpy.data.objects:
-    if o.type=="MESH" and o.name=="floor_0":o.location.z-=.02
+    if o.type!="MESH":continue
+    if o.name=="floor_0":o.location.z-=.02
+    elif o.name.startswith(("wall2_L1","wall3")):   # 바닥을 내린 만큼 벽 밑이 떠서 하늘이 비치지 않게 늘인다
+        for v in o.data.vertices:
+            if abs(v.co.z)<.001:v.co.z=-.06
 base['marble'].use_nodes=True;base['marble'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.40,.355,.285,1)   # 전경에서 안쪽이 하얗게 뜨지 않게
 bpy.ops.outliner.orphans_purge(do_recursive=True)
 bpy.ops.wm.save_as_mainfile(filepath=R+"/build/full_lod1.blend",compress=True)
