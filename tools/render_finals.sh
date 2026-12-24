@@ -7,7 +7,8 @@ gate(){ local t=0; while [ "$(mem)" -lt "${NEEDGB:-8}" ] && [ $t -lt 900 ]; do s
 r(){ [ -n "$ONLY" ] && [[ " $ONLY " != *" $3 "* ]] && return
   for k in 1 2 3; do gate; rm -f build/lt_$1.png; timeout 1500 python3 -W ignore tools/render_looktest.py $1 $2 $N 2>&1 | grep -E "Error|line [0-9]"; [ -s build/lt_$1.png ] && { cp build/lt_$1.png $D/$3.png; echo "완료 $3 $(date +%H:%M)"; return; }; echo "재시도 $3 $(date +%H:%M)"; sleep 20; done; echo "실패 $3 $(date +%H:%M)"; }
 WARM="(1,.80,.58)"
-export BLEND=lt_aged AGE=2.6; SUN=38 ELEV=22 SUNC="(1,.81,.55)" SKY=1.6 SKYCAM=2.9 SKYTINT="(.55,1.05,1.14,1)" LIGHTTINT="(.76,1.0,1.15,1)" EXP=.22 r ordini $X aged_ordini; SUN=-50 ELEV=42 SUNC="(1,.89,.74)" SKY=1.5 LIGHTTINT="(.78,1.0,1.14,1)" EXP=.15 r cornice $X aged_cornice
+export BLEND=lt_aged AGE=2.6 CITY=0;   # 유적판 구도에는 원경 건물이 보이지 않고, 가는 격자라 함께 올리면 메모리 16 GB를 넘는다
+ SUN=38 ELEV=22 SUNC="(1,.81,.55)" SKY=1.6 SKYCAM=2.9 SKYTINT="(.55,1.05,1.14,1)" LIGHTTINT="(.76,1.0,1.15,1)" EXP=.22 r ordini $X aged_ordini; SUN=-50 ELEV=42 SUNC="(1,.89,.74)" SKY=1.5 LIGHTTINT="(.78,1.0,1.14,1)" EXP=.15 r cornice $X aged_cornice
 export BLEND=looktest AGE=1.35
 export CITY=1
 SUN=-46 ELEV=32 SUNC="(1,.86,.68)" SKYCAM=1.8 STAT=2,17 r ordini $X new_ordini
