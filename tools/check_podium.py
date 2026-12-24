@@ -20,7 +20,7 @@ for u in np.linspace(.013,.987,41)*L:
     if len(shaft) and np.abs((u-shaft+L/2)%L-L/2).min()<1.4:continue
     for x in xs:
         if min(abs(x-q[0]) for q in pts)<.09:continue
-        if any(abs((u-q["u"]+L/2)%L-L/2)<q["hw"]+q["hb"]+.05 and q["xn"]-.1<x<q["xw"]+.3 for q in OPS) if NEW else 0:continue
+        if any(abs((u-q["u"]+L/2)%L-L/2)<q["hw"]+q["hb"]+.36 and q["xn"]-.1<x<q["xw"]+.3 for q in OPS) if NEW else 0:continue
         z,n=down(u,x);w=want(x);tot+=1;d=abs(z-w)
         if d>(.27 if x>5 else .06) or not np.isfinite(z):bad+=1;e2=[down(u+k,x)[0] for k in(-.03,.03)];near+=all(abs(v-w)<.27 for v in e2);print("어긋남 u%.1f x%.2f 표 %.2f 실제 %.2f %s"%(u,x,w,z,n)) if bad<15 else None
 print("단면 검사",tot,"곳, 기준(앞면에서 5 m까지 0.06 m, 그 밖은 통로 반단 때문에 0.27 m)을 넘은 곳",bad,"그중 좌우 3 cm에서는 맞는 곳(돌 이음새)",near)

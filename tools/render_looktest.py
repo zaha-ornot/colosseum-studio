@@ -91,6 +91,10 @@ def travertine(m,floor=False):
             pit=math_(T,"MULTIPLY",ramp(math_(T,"SUBTRACT",math_(T,"MULTIPLY",vc.outputs[0],rad),vo.outputs["Distance"]),.02,.12),clu);h=math_(T,"ADD",h,math_(T,"MULTIPLY",pit,-dp));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",pit,.90),col,(.30,.23,.16,1))
         gr=noise(150,co,3,.7);col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",ramp(gr,.40,.64),.45),col,(.62,.55,.47,1));h=math_(T,"ADD",h,math_(T,"MULTIPLY",gr,.0012));h=math_(T,"ADD",h,math_(T,"MULTIPLY",noise(1.7,co,3,.5),.012))
         col=mix(T,"MIX",math_(T,"MULTIPLY",walk,.22),col,(.74,.68,.58,1));du=math_(T,"MULTIPLY",ramp(noise(.55,fl,7,.68),.46,.66),ramp(noise(7,fl,6,.75),.30,.62));col=mix(T,"MIX",math_(T,"MULTIPLY",du,.72),col,(.50,.39,.27,1))
+        # 중간 거리에서 읽히는 15~40 cm 크기의 닳음, 때, 물 얼룩(크기와 세기는 추정). 구멍은 이 거리에서 한 화소보다 작다
+        m1=ramp(noise(4.2,co,7,.74),.47,.60);m2=ramp(noise(2.3,fl,8,.76,(1,1.7,1)),.52,.60);m3=ramp(noise(9.,co,6,.78),.52,.64)
+        col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",m1,.22),col,(.60,.52,.43,1));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",m2,.28),col,(.55,.49,.42,1));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",m3,.24),col,(.50,.42,.34,1))
+        lt=ramp(noise(3.1,fl,7,.72,(1.5,1,1)),.55,.66);col=mix(T,"MIX",math_(T,"MULTIPLY",lt,.17),col,(.78,.72,.62,1));h=math_(T,"ADD",h,math_(T,"MULTIPLY",m1,-.004));h=math_(T,"ADD",h,math_(T,"MULTIPLY",m3,-.003))
         jd=ramp(ao.outputs["AO"],.99,.86);col=mix(T,"MIX",math_(T,"MULTIPLY",jd,.80),col,(.30,.23,.16,1))
     if g2_>0:   # 층을 따라 모인 진짜 구멍: 세포마다 크기가 다르고 깊다
         bed=math_(T,"MULTIPLY",ramp(noise(.8,co,4,.62,(.6,.6,2.8)),.30,.50),1.)
