@@ -1,0 +1,5 @@
+받은 날 2026-12-23 (UTC). 모두 CC0 (소재 페이지에 "Creative Commons CC0 license"로 적힘: Marble012 페이지에서 확인)
+marble/Marble001_2K-JPG_Color.jpg  ambientCG Marble 001  https://ambientcg.com/a/Marble001
+marble/Marble012_2K-JPG_Color.jpg  ambientCG Marble 012  https://ambientcg.com/a/Marble012
+주의: 사이트 API의 제작 방식 표기는 모든 대리석이 PBRProcedural이다. 실제 돌을 스캔한 자료인지는 확인하지 못했다.
+특정 로마 석산의 돌이라는 근거도 없다. 무늬만 쓰고 색은 코드에서 정한다(추정).

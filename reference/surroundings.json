@@ -1,0 +1,189 @@
+{
+ "center": [
+  41.8903,
+  12.4922
+ ],
+ "long_axis_bearing": 111,
+ "note": "위키백과 문서의 좌표에서 계산. 모델 각도=111-방위. 장축 방위 111도는 B등급(Lanciani 지도 측정, 오차 1도). +x가 동쪽 끝이라는 것은 근거가 아니라 이 프로젝트의 약속",
+ "items": [
+  {
+   "id": "venus_roma",
+   "ko": "베누스와 로마 신전",
+   "lat": 41.89083,
+   "lon": 12.48972,
+   "dist_m": 214,
+   "bearing": 286,
+   "model_deg": 185,
+   "grade": "C",
+   "precision": "0.001도(약 100 m 아래 자리까지 표기, 실제 정밀도 미상)",
+   "review14": "배치 가능",
+   "review14_note": "145x100 m 기단, 110x53 m 상자, 낮은 지붕. 기둥 금지"
+  },
+  {
+   "id": "meta_sudans",
+   "ko": "메타 수단스",
+   "lat": 41.8900812,
+   "lon": 12.4906909,
+   "dist_m": 127,
+   "bearing": 259,
+   "model_deg": 212,
+   "grade": "C",
+   "precision": "초 이하",
+   "review14": "별도 모델 필요",
+   "review14_note": "외벽에서 약 40 m인 근경"
+  },
+  {
+   "id": "colossus",
+   "ko": "거상",
+   "lat": 41.89111,
+   "lon": 12.49139,
+   "dist_m": 112,
+   "bearing": 323,
+   "model_deg": 148,
+   "grade": "C",
+   "precision": "초",
+   "review14": "별도 모델 필요",
+   "review14_note": "외벽에서 약 24 m인 근경"
+  },
+  {
+   "id": "ludus_magnus",
+   "ko": "루두스 마그누스",
+   "lat": 41.89,
+   "lon": 12.495,
+   "dist_m": 234,
+   "bearing": 98,
+   "model_deg": 13,
+   "grade": "C",
+   "precision": "0.001~0.005도로 거칢",
+   "review14": "보류",
+   "review14_note": "235~265 m, 95~101도. 전체 평면과 높이 자료 없음"
+  },
+  {
+   "id": "baths_titus",
+   "ko": "티투스 욕장",
+   "lat": 41.8925556,
+   "lon": 12.4940528,
+   "dist_m": 294,
+   "bearing": 32,
+   "model_deg": 79,
+   "grade": "C",
+   "precision": "초 이하",
+   "review14": "보류: 위치 확정 뒤 테라스만",
+   "review14_note": "영문판 294 m/32도, 이탈리아어판 190 m/46도로 119 m 다름. 평면 약 125x120 m(이탈리아어 위키백과, C)"
+  },
+  {
+   "id": "claudius",
+   "ko": "클라우디우스 신전",
+   "lat": 41.8875944,
+   "lon": 12.4933667,
+   "dist_m": 316,
+   "bearing": 162,
+   "model_deg": 309,
+   "grade": "C",
+   "precision": "초 이하",
+   "review14": "배치 가능",
+   "review14_note": "180x200 m 기단과 옹벽만"
+  },
+  {
+   "id": "baths_trajan",
+   "ko": "트라야누스 욕장",
+   "lat": 41.8918667,
+   "lon": 12.4962806,
+   "dist_m": 380,
+   "bearing": 63,
+   "model_deg": 48,
+   "grade": "C",
+   "precision": "초 이하",
+   "review14": "보류",
+   "review14_note": "좌표를 중심으로 놓으면 티투스 욕장과 겹침. 높이 자료 없음"
+  }
+ ],
+ "lanciani": {
+  "map": "Lanciani, Forma Urbis Romae, 1901 (archive.org forma-urbis-romae-complete)",
+  "m_per_px": 0.2085,
+  "axis_bearing": 111,
+  "items": [
+   {
+    "ko": "베누스와 로마 신전 중심",
+    "dist_m": 238,
+    "bearing": 293,
+    "model_xy": [
+     -237.4,
+     9.4
+    ],
+    "grade": "C(지도 측정, 검수 전)"
+   },
+   {
+    "ko": "거상 받침대 중심",
+    "dist_m": 135,
+    "bearing": 304,
+    "model_xy": [
+     -130.9,
+     31.9
+    ],
+    "grade": "C(지도 측정, 검수 전)"
+   },
+   {
+    "ko": "메타 수단스 중심",
+    "dist_m": 136,
+    "bearing": 267,
+    "model_xy": [
+     -124.5,
+     -55.1
+    ],
+    "grade": "C(지도 측정, 검수 전)"
+   },
+   {
+    "ko": "욕장 앞 회랑 앞줄 가운데",
+    "dist_m": 139,
+    "bearing": 56,
+    "model_xy": [
+     80.8,
+     112.8
+    ],
+    "grade": "C(지도 측정, 검수 전)"
+   },
+   {
+    "ko": "욕장 둘째 회랑",
+    "dist_m": 150,
+    "bearing": 50,
+    "model_xy": [
+     73.2,
+     131.1
+    ],
+    "grade": "C(지도 측정, 검수 전)"
+   },
+   {
+    "ko": "욕장 테라스 옹벽 가운데",
+    "dist_m": 155,
+    "bearing": 49,
+    "model_xy": [
+     73.1,
+     136.8
+    ],
+    "grade": "C(지도 측정, 검수 전)"
+   },
+   {
+    "ko": "클라우디우스 신전 건물 중심",
+    "dist_m": 283,
+    "bearing": 163,
+    "model_xy": [
+     170.9,
+     -225.8
+    ],
+    "grade": "C(지도 측정, 검수 전)"
+   },
+   {
+    "ko": "트라야누스 욕장 본체 중심",
+    "dist_m": 435,
+    "bearing": 49,
+    "model_xy": [
+     210.2,
+     381.3
+    ],
+    "grade": "C(지도 측정, 검수 전)"
+   }
+  ]
+ },
+ "axis_grade": "B(검수 15 승인, 오차 1도)"
+}

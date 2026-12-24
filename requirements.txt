@@ -1,0 +1,8 @@
+# Python 3.13 전용 (bpy 5.3.1이 3.13만 지원)
+bpy==5.3.1
+numpy==2.5.3
+scipy==1.18.1
+shapely==2.2.0
+pillow==13.0.0
+mapbox_earcut==2.1.0
+matplotlib

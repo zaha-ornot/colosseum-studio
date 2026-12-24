@@ -1,0 +1,53 @@
+# 기본은 모두 제외하고, 올릴 것만 연다
+/*
+!/.gitignore
+!/README.md
+!/tools/
+!/docs/
+!/reference/
+!/assets/
+!/new_assets/
+!/work/
+!/build/
+__pycache__/
+*.pyc
+*.blend1
+# 치수표만 올린다. 도판, 지도, 사진, 논문 원본은 저작권 때문에 제외
+/reference/*
+!/reference/*.json
+# 담당별 작업 폴더는 도구와 문서만
+/work/*
+!/work/RULES.md
+!/work/test.sh
+!/work/fullbuild/
+/work/fullbuild/*
+!/work/fullbuild/*.md
+!/work/fullbuild/tools/
+!/work/fullbuild/diff/
+/work/fullbuild/tools/statue_src/
+!/work/research/
+/work/research/*
+!/work/research/*.md
+# 모델은 스크립트로 다시 만든다(GitHub 파일 한도 100 MB)
+/build/*
+!/build/blockout.blend
+!/build/statues_cc0.blend
+!/build/final/
+# 이용 조건을 확인하지 못한 조각상 스캔이 보이는 옛 이미지
+/build/final/new_ordini.png
+/build/final/new_front.png
+/build/final/new_hero.png
+/docs/report/l_new_hero.jpg
+/docs/report/l_new_arch2.jpg
+*.orig
+!/CLAUDE.md
+!/requirements.txt
+!/.gitattributes
+!/.claude/
+/.claude/settings.local.json
+.venv/
+!/work/research/statues/
+/work/research/statues/*
+!/work/research/statues/keijiro_ThreeDScans/
+/work/research/statues/keijiro_ThreeDScans/*_curvature.png
+/work/research/statues/keijiro_ThreeDScans/*_occlusion.png

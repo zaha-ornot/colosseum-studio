@@ -1,0 +1,10 @@
+--- a/tools/render_looktest.py
++++ b/tools/render_looktest.py
+@@ -134,6 +134,7 @@
+     elif k=="wood":wood(m)
+     elif k=="stucco":plaster(m)
+     else:simple(m,tuple(m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value)[:3] if m.node_tree and "Principled BSDF" in m.node_tree.nodes else (.5,.45,.36),.9)
++if os.environ.get("STAT") and AGE<2:import statues;statues.build(*map(int,os.environ["STAT"].split(",")),cam=p)   # STAT="2,17": 그 칸들의 2·3층 아치에 조각상
+ if not os.environ.get("NOSUR") and not clay:
+     sys.path.insert(0,R+"/tools");import surround,far_mats;surround.build(AO,BO,2.15+V["pavement"],-2*V["stylobate"][0],None,FM:=far_mats.far_mats(AO,BO))
+     if os.environ.get("CITY","0")=="1":import titus;titus.build(-2*V["stylobate"][0],FM)
