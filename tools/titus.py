@@ -7,7 +7,7 @@
    (위 해소 아치는 이제 선택 기능)
  - 수평 큰벽돌 띠: 티투스 때에는 쓰지 않았다(Van Deman 1912, 409~411쪽)므로 넣지 않음. 배수구, 벽감: 이 벽에 대한 근거를 찾지 못해 넣지 않음. 돌 갓돌과 난간벽: X
 [두 번째 수정] 해소 아치는 이 벽의 증거가 없어 기본에서 뺐다(RELARCH=1이면 켜짐). 반기둥, 주두, 아치 테, 받침 띠, 엔타블러처는 흰 회벽을 입힌 벽돌: 같은 도시의 벽돌 반기둥 회랑인 카스트렌세 경기장은 벽돌로 만든 건축 세부가 한때 모두 흰 스투코로 덮였고
- 아래층 반기둥 밑마다 큰 트래버틴 토막이 있다(Middleton 1892 II권, 원문 확인) C(비교 건물). 욕장 앞 회랑에 같은 마감을 쓴 것과 벗겨진 자리는 X. 경계석은 build() 안의 설명 참고(CIPPI=0이면 끔). 밑동의 흙과 풀, 빗물 자국은 X
+ 아래층 반기둥 밑마다 큰 트래버틴 토막이 있다(Middleton 1892 II권, 원문 확인) C(비교 건물). 욕장 앞 회랑에 같은 마감을 쓴 것과 벗겨진 자리는 X. 경계석과 용암석 포장은 plaza.py 머리말 참고(CIPPI=0, SELCE=0이면 끔). 밑동의 흙과 풀, 빗물 자국은 X
 [PORTICVS] 1895년 발굴 보고(Notizie degli scavi 1895, 6월분과 226쪽, 원문 확인): 벽돌 기둥 7개에 같은 벽돌 반기둥, 아치로 이음, 받침 띠는 여러 켜를 내쌓은 벽돌, 밑은 큰 트래버틴 토막.
  가운데 다섯은 서로 4.30 m, 처음과 끝은 조금 앞으로 나오고 옆 기둥에서 10 m, 뒷벽까지 7.10 m, 원형경기장에서 29.50 m(100 로마피트), 장축과 나란함. 7.25 m는 후대에 덧댄 기둥 사이의 값.
  지도와 대조: 검은 기둥 넷(803,831,862,888 px)의 간격은 6.07, 6.7, 5.9 m로 4.30+기둥 폭 2.35=6.65 m 쪽에 맞는다. 충돌은 둘이다. (가) 거리: 지도 38.8 m, 보고 29.50 m -> 숫자로 적힌 보고를 따름(PORT_D로 바꿈). (나) 자리: 보고는 '왼쪽 첫 기둥이 북쪽 출입구와 마주 본다'고 하나 지도의 넷은 x -18~0 m에 있다 -> 지도를 따라 x 0.3 m를 가운데 다섯의 동쪽 끝으로 봄(C, 해석).
@@ -140,18 +140,9 @@ def build(gz,mats,grass=None):
     box("brick",a0,a1,YB-.5,YB+.2,COR-.1,zr-.05)
     for e,s in((a0,-1),(a1,1)):add("brick",[(e,-1.,COR-.05),(e,yr-.1,COR-.05),(e,yr-.1,zr-.06),(e,-1.,ze+.18)],[(0,1,2,3) if s>0 else (3,2,1,0)])
     pcur=list(cur)
-    if os.environ.get("CIPPI","1")=="1":   # 경계석: 1895년 보고 101쪽(원문 확인): 높이 1.73, 폭 0.70, 두께 약 0.60 m(글자 불분명), 간격 3.40 m, 윗면 반원, 포장과 길의 경계(A). 아치 23~25 앞 5개만 발견, 둘레 전체로 잇는 것은 "완전히 둘러막았다"는 서술에 따름(C). 쇠막대 높이와 굵기, 축 출입구 앞 틈은 X
-        J={i_["id"]:i_["value"] for i_ in json.load(open(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+"/reference/dimensions.json"))["items"]};ed=2.15+J["pavement"]-.35;ea,eb=J["outer_major"]/2+ed,BO+ed;tt=np.linspace(0,2*np.pi,20001);per=np.r_[0,np.cumsum(np.hypot(np.diff(ea*np.cos(tt)),np.diff(eb*np.sin(tt))))];n_=int(round(per[-1]/3.40));AN=np.interp(np.arange(n_)*per[-1]/n_,per,tt);PT=[]
-        for g in AN:
-            x_,y_=ea*math.cos(g),eb*math.sin(g);nx_,ny_=x_/ea**2,y_/eb**2;l=math.hypot(nx_,ny_);gap=min(abs(x_),abs(y_))<4.;PT.append((x_-nx_/l*.31,y_-ny_/l*.31,gap));   # 쇠막대는 경기장 쪽 면(구멍 8개가 난 면)
-            if gap:continue
-            cur[:]=[x_,y_,-ny_/l,nx_/l,1.];w_,d_,h_=.35,.30,1.73+rng.normal(0,.012);c_=[(-w_,0),(w_,0)]+[(w_*math.cos(q_),h_-w_+w_*math.sin(q_)) for q_ in np.linspace(0,np.pi,13)];m_=len(c_)
-            add("stone",[(a_,o_,b_) for o_ in(-d_,d_) for a_,b_ in c_],[tuple(range(m_)),tuple(range(2*m_-1,m_-1,-1))]+[((k+1)%m_,k,m_+k,m_+(k+1)%m_) for k in range(m_)])
-        cur[:]=[0,0,1.,0.,1.]
-        for (xa_,ya_,g0),(xb_,yb_,g1) in zip(PT,PT[1:]+PT[:1]):
-            if g0 or g1:continue
-            l=math.hypot(xb_-xa_,yb_-ya_);tx_,ty2=(xb_-xa_)/l,(yb_-ya_)/l;px_,py_=-ty2*.018,tx_*.018
-            for zz in(.45,1.20):add("iron",[(xx+s_*px_,yy+s_*py_,zz+h_) for xx,yy in((xa_,ya_),(xb_,yb_)) for s_,h_ in((-1,-.018),(1,-.018),(1,.018),(-1,.018))],BF)
+    J={i_["id"]:i_["value"] for i_ in json.load(open(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+"/reference/dimensions.json"))["items"]};import plaza
+    if os.environ.get("CIPPI","1")=="1":plaza.cippi(J["outer_major"]/2,BO,gz,J["pavement"],mats)   # 경계석과 쇠막대: 근거와 추정은 plaza.py 머리말
+    if os.environ.get("SELCE","1")=="1":plaza.selce(J["outer_major"]/2,BO,gz,J["pavement"],mats["ground"])
     cur[:]=[O[0],O[1],cr,sr,1.];sc=bpy.context.scene
     for m in V:
         if not F[m]:continue
@@ -213,7 +204,10 @@ def hill(gz,mats,tr,pt):
     H-=path*.22;Z=gz-.3+H
     # 욕장 동쪽: 지도의 빗금은 옹벽 앞까지 이어짐. 옹벽 앞에서는 낮은 흙더미(높이 X)
     cr,sr,T,yw=tr["cr"],tr["sr"],tr["T"],tr["yw"];u=(X-O[0])*cr+(Y-O[1])*sr;w=-(X-O[0])*sr+(Y-O[1])*cr
-    c1=(u>-T-3)&(u<tr["x1"]+3)&(w<yw+3);c2=(u>=tr["x1"]+3)&(u<T+3)&(w<yw+3);Z=np.where(c1,np.minimum(Z,gz-.4),Z);Z=np.where(c2,np.minimum(Z,gz-.3+(Z-gz+.3)*.30),Z);c4=(abs(u)<T+1)&(w>=yw+1)&(w<yw+107);Z=np.where(c4,np.minimum(Z,gz+TH-2),Z)
+    c1=(u>-T-3)&(u<tr["x1"]+3)&(w<yw+3);c2=(u>=tr["x1"]+3)&(u<T+3)&(w<yw+3);Z=np.where(c1,np.minimum(Z,gz-.4),Z);Z=np.where(c2,np.minimum(Z,gz-.3+(Z-gz+.3)*.30),Z);
+    # 옹벽 옆: 수직으로 끊기던 흙을 자연스러운 비탈로(발치에서 멀어질수록 높아짐, X). 드러난 옆면은 벽돌 옆벽이 받는다
+    dl=np.hypot(np.maximum(-(u+T+3),0),np.maximum(w-yw-3,0));dr_=np.hypot(np.maximum(u-T-3,0),np.maximum(w-yw-3,0));H_=Z-gz+.3;wb_=1+.12*S(B_)+.05*S(C)
+    Z=np.where((u<-T)&(dl>0),np.minimum(Z,gz-.35+.60*wb_*dl),Z);Z=np.where((u>T)&(dr_>0),np.minimum(Z,gz-.3+np.maximum(H_*.30,.60*wb_*dr_)),Z);c4=(abs(u)<T+1)&(w>=yw+1)&(w<yw+107);Z=np.where(c4,np.minimum(Z,gz+TH-2),Z)
     p=pt["cur"];ub=(X-p[0])*p[2]+(Y-p[1])*p[3];wb=-(X-p[0])*p[3]+(Y-p[1])*p[2];c3=(ub>pt["a0"]-1)&(ub<pt["a1"]+1)&(wb<pt["yb"]+.6);Z=np.where(c3,np.minimum(Z,gz-.4),Z)
     bad=c1|c3|c4;n=len(gd);m=len(gx);vv=np.c_[X.ravel(),Y.ravel(),Z.ravel()];i,j=np.meshgrid(np.arange(m-1),np.arange(n-1),indexing="ij");k=(i*n+j).ravel();ff=np.c_[k,k+n,k+n+1,k+1]
     me=bpy.data.meshes.new("oppius");me.from_pydata(vv.tolist(),[],ff.tolist());me.materials.append(mats["slope"]);me.shade_smooth()

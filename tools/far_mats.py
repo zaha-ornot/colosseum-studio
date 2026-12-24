@@ -8,6 +8,7 @@
 공기 원근: Koschmieder 식, 대비 2%가 남는 거리(시정)=3.91*k. 시정 15 km(맑은 날, X) -> k=3800 m, 120 m에서 약 3%."""
 import bpy,os
 SCAN=os.environ.get("BRICKSCAN","1")=="1";SCANDIR=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+"/new_assets/church_bricks_03";SCANK=(3.383,5.129,7.166,1)   # 스캔 평균색의 역수
+WB=float(os.environ.get('WALLBAND','1'))   # 켜 묶음 색 차이의 세기
 K=float(os.environ.get("HAZEK","3800" if os.environ.get("CITY","0")=="1" else "150"));HZ=(.62,.74,.86,1)
 def nodes(m):m.use_nodes=True;T=m.node_tree;T.nodes.clear();return T
 def N(T,k,**kw):
@@ -43,10 +44,54 @@ def nz(T,s_,d=5,vec=None,st=None,ro=.5):
     if st:mp=N(T,"Mapping");mp.inputs["Scale"].default_value=st;T.links.new(vec,mp.inputs[0]);vec=mp.outputs[0]
     x=N(T,"TexNoise",i_Scale=s_,i_Detail=float(d),i_Roughness=ro);T.links.new(vec,x.inputs["Vector"]);return x.outputs["Fac"]
 def ground(AO,BO):
-    m=bpy.data.materials.new("X_ground");T=nodes(m);L=T.links.new;P=N(T,"NewGeometry").outputs["Position"];v=N(T,"TexVoronoi",feature="DISTANCE_TO_EDGE",i_Scale=1.15);L(P,v.inputs["Vector"]);v2=N(T,"TexVoronoi",i_Scale=1.15);L(P,v2.inputs["Vector"]);sc_=N(T,"SeparateColor");L(v2.outputs["Color"],sc_.inputs[0])
-    st_=mix(T,"MIX",sc_.outputs[0],(.095,.095,.094,1),(.245,.238,.222,1));st_=mix(T,"MIX",M(T,"MULTIPLY",rp(T,nz(T,.6),.42,.70),.55),st_,(.34,.28,.20,1));j=rp(T,v.outputs["Distance"],.0,.035);st_=mix(T,"MIX",j,(.23,.18,.12,1),st_)
+    """용암석 포장: 크기 0.5~1.4 m를 섞은 배치(plaza.py가 만든 무늬: 높이, 돌 번호 색, 이음까지 거리), 좁게 맞물린 이음(Middleton 1892), 닳은 모서리, 드물게 흙이 찬 벌어진 자리, 바퀴와 발에 닳아 반들거리는 윗면. 바깥은 흙"""
+    import plaza;d=plaza.tex()
+    m=bpy.data.materials.new("X_ground");T=nodes(m);L=T.links.new;P=N(T,"NewGeometry").outputs["Position"];mp=N(T,"Mapping");mp.inputs["Scale"].default_value=(1/plaza.TL,)*3;L(P,mp.inputs[0])
+    def im(f):
+        i=N(T,"TexImage",interpolation="Cubic" if f=="h" else "Linear");i.image=bpy.data.images.load(d+f+"2.png",check_existing=True);i.image.colorspace_settings.name="Non-Color";L(mp.outputs[0],i.inputs[0]);return i.outputs[0]
+    sc_=N(T,"SeparateColor");L(im("id"),sc_.inputs[0]);r1,r2,e=sc_.outputs;hh=N(T,"SeparateColor");L(im("h"),hh.inputs[0])
+    rd=N(T,"ValToRGB");q=rd.color_ramp.elements;q[0].color=(.046,.047,.049,1);q[1].color=(.190,.180,.162,1)
+    for x_,c_ in((.35,(.078,.078,.079)),(.7,(.122,.118,.110))):z_=q.new(x_);z_.color=(*c_,1)
+    L(r1,rd.inputs[0]);st_=mix(T,"MULTIPLY",1.,rd.outputs[0],mix(T,"MIX",r2,(.92,.98,1.05,1),(1.12,1.0,.88,1)))
+    st_=mix(T,"MULTIPLY",.8,st_,mix(T,"MIX",rp(T,nz(T,6.,8,None,None,.7),.33,.67),(.66,.65,.64,1),(1.28,1.27,1.25,1)))                      # 돌 안의 얼룩
+    top=rp(T,M(T,"MULTIPLY_ADD",nz(T,2.6,7,None,None,.68),.9,M(T,"SUBTRACT",e,.45)),.42,.85);st_=mix(T,"MIX",M(T,"MULTIPLY",top,.12),st_,(.27,.262,.245,1))      # 닳은 윗면
+    st_=mix(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,nz(T,75.,3,None,None,.6),.58,.66),.7),st_,(.38,.37,.36,1))                                   # 용암의 작은 기포
+    du=M(T,"MULTIPLY",rp(T,nz(T,.33,7,None,None,.62),.44,.68),.42);st_=mix(T,"MIX",du,st_,(.215,.172,.122,1))                                # 바람에 쌓인 흙먼지
+    so=mix(T,"MIX",nz(T,5.,7,None,None,.7),(.085,.062,.042,1),(.215,.165,.112,1));st_=mix(T,"MIX",M(T,"MULTIPLY",rp(T,e,.44,.24),.55),st_,(.052,.044,.036,1));jm=rp(T,M(T,"MULTIPLY_ADD",nz(T,14.,4),.03,M(T,"SUBTRACT",e,.015)),.215,.245)      # e: 이음까지 거리/0.1 m + 0.2, 0.2보다 작으면 벌어진 자리
+    st_=mix(T,"MIX",jm,mix(T,"MIX",rp(T,e,.17,.215),so,(.030,.024,.018,1)),st_)
     ea=mix(T,"MIX",rp(T,nz(T,.05),.3,.7),(.36,.285,.185,1),(.25,.215,.135,1));ea=mix(T,"MULTIPLY",rp(T,nz(T,1.7,9,None,None,.72),.38,.62),ea,(.62,.58,.52,1));dst=N(T,"VectorMath",operation="LENGTH");dv=N(T,"VectorMath",operation="DIVIDE");dv.inputs[1].default_value=(AO+72,BO+72,1e9);L(P,dv.inputs[0]);L(dv.outputs[0],dst.inputs[0]);f=rp(T,M(T,"MULTIPLY_ADD",nz(T,.12),.25,M(T,"SUBTRACT",dst.outputs["Value"],.12)),.97,1.05)
-    b=hazy(T,mix(T,"MIX",f,st_,ea));bp=N(T,"Bump");bp.inputs["Distance"].default_value=.03;L(M(T,"MULTIPLY",rp(T,v.outputs["Distance"],0,.09),M(T,"SUBTRACT",1.,f)),bp.inputs["Height"]);L(bp.outputs[0],b.inputs["Normal"]);b.inputs["Roughness"].default_value=.7;return m
+    b=hazy(T,mix(T,"MIX",f,st_,ea));bp=N(T,"Bump");bp.inputs["Distance"].default_value=1.;k_=M(T,"SUBTRACT",1.,f);L(M(T,"MULTIPLY",M(T,"ADD",M(T,"ADD",M(T,"MULTIPLY",hh.outputs[0],M(T,"MULTIPLY_ADD",N(T,"Attribute",attribute_name="chip").outputs["Fac"],-.10,.13)),M(T,"ADD",M(T,"MULTIPLY",nz(T,4.5,9,None,None,.70),.020),M(T,"MULTIPLY",rp(T,nz(T,11.,6,None,None,.6),.56,.72),-.004))),M(T,"MULTIPLY",nz(T,75.,3,None,None,.6),.0022)),k_),bp.inputs["Height"]);L(bp.outputs[0],b.inputs["Normal"])
+    ro_=M(T,"MULTIPLY_ADD",top,-.34,M(T,"MULTIPLY_ADD",nz(T,3.,6),.22,.60));ro_=M(T,"ADD",ro_,M(T,"MULTIPLY",du,.35));L(M(T,"MAXIMUM",ro_,M(T,"MULTIPLY",M(T,"SUBTRACT",1.,jm),.95)),b.inputs["Roughness"])      # 윗면은 반들, 모서리와 흙은 거칠게
+    b.inputs["Specular IOR Level"].default_value=.5;return m
+def cippus():
+    """경계석: 트래버틴. 돌마다 색, 층리 방향과 구멍 양이 다르다. 'chip'(plaza.py): 떨어져 나간 자리와 구멍 바닥. 색과 때는 X"""
+    m=bpy.data.materials.new("X_cippus");T=nodes(m);L=T.links.new;oi=N(T,"ObjectInfo").outputs["Random"];co=N(T,"TexCoord").outputs["Object"];wn=N(T,"TexWhiteNoise",noise_dimensions="1D");L(oi,wn.inputs["W"]);sp=N(T,"SeparateColor");L(wn.outputs["Color"],sp.inputs[0]);r1,r2,r3=sp.outputs;of=N(T,"VectorMath",operation="SCALE");L(wn.outputs["Color"],of.inputs[0]);of.inputs["Scale"].default_value=23.
+    z=N(T,"SeparateXYZ");L(co,z.inputs[0]);z=z.outputs[2];chip=N(T,"Attribute",attribute_name="chip").outputs["Fac"]
+    ro=N(T,"VectorRotate",rotation_type="EULER_XYZ");L(co,ro.inputs["Vector"]);cr=N(T,"CombineXYZ");L(M(T,"MULTIPLY",M(T,"GREATER_THAN",r1,.55),1.5),cr.inputs[1]);L(M(T,"MULTIPLY_ADD",r2,.3,-.15),cr.inputs[0]);L(cr.outputs[0],ro.inputs["Rotation"]);ad=N(T,"VectorMath",operation="ADD");L(ro.outputs[0],ad.inputs[0]);L(of.outputs[0],ad.inputs[1]);v=ad.outputs[0]    # 층리: 눕거나 선 돌
+    bed=nz(T,1.,7,v,(1.3,1.3,17.),.62);bed2=nz(T,1.,5,v,(4.,4.,70.),.6)
+    rd=N(T,"ValToRGB");q=rd.color_ramp.elements;q[0].color=(.46,.435,.38,1);q[1].color=(.60,.455,.29,1);w_=q.new(.35);w_.color=(.60,.54,.44,1);w_=q.new(.7);w_.color=(.47,.40,.31,1);L(r3,rd.inputs[0]);c=mix(T,"MULTIPLY",1.,rd.outputs[0],mix(T,"MIX",r2,(.60,.605,.62,1),(1.13,1.12,1.09,1)))
+    c=mix(T,"MULTIPLY",.75,c,mix(T,"MIX",rp(T,bed,.34,.66),(.74,.66,.55,1),(1.14,1.13,1.10,1)));c=mix(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,bed2,.54,.68),.35),c,(.72,.60,.46,1));c=mix(T,"MULTIPLY",.55,c,mix(T,"MIX",rp(T,nz(T,3.2,8,v,None,.68),.35,.65),(.72,.69,.64,1),(1.1,1.1,1.1,1)))
+    # 구멍: 층을 따라 모이고, 길쭉한 것과 둥근 것이 섞인다
+    dens=M(T,"MULTIPLY",rp(T,bed,.42,.60),rp(T,nz(T,2.1,3,v),.36,.60));am=M(T,"MULTIPLY_ADD",r1,.03,-.015);h1=rp(T,M(T,"ADD",nz(T,15.,5,v,(1,1,2.6),.66),am),.585,.635);h2=rp(T,M(T,"ADD",nz(T,48.,4,v,(1,1,1.7),.62),am),.575,.65);h3=rp(T,nz(T,130.,2,v,None,.5),.62,.70);hole=M(T,"MAXIMUM",M(T,"MULTIPLY",h1,dens),M(T,"MAXIMUM",M(T,"MULTIPLY",h2,M(T,"MULTIPLY_ADD",dens,.75,.15)),M(T,"MULTIPLY",h3,.35)))
+    # 세월: 어깨와 윗면의 회색 때, 흘러내린 줄, 손과 옷에 닳은 허리, 밑동의 흙탕
+    nn=N(T,"SeparateXYZ");L(N(T,"NewGeometry").outputs["Normal"],nn.inputs[0]);wa=nz(T,1.,7,v,None,.68);gy=M(T,"MULTIPLY",rp(T,M(T,"ADD",M(T,"MULTIPLY",nn.outputs[2],.30),nz(T,3.4,9,v,None,.74)),.52,.80),M(T,"MULTIPLY_ADD",r3,.55,.25));c=mix(T,"MIX",gy,c,(.19,.178,.155,1))
+    wv=N(T,"VectorMath",operation="ADD");L(co,wv.inputs[0]);L(of.outputs[0],wv.inputs[1]);wv=wv.outputs[0];sr=nz(T,1.,7,wv,(11.,11.,.8),.66);c=mix(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,sr,.50,.68),M(T,"MULTIPLY_ADD",r2,.45,.25)),c,(.46,.41,.35,1))
+    c=mix(T,"MIX",M(T,"MULTIPLY",rp(T,chip,.003,.012),.55),c,(.66,.585,.465,1))                                                          # 깨진 자리는 덜 때묻음
+    ht=M(T,"MULTIPLY_ADD",r1,.38,.16);bs=M(T,"DIVIDE",M(T,"MULTIPLY_ADD",M(T,"SUBTRACT",nz(T,3.5,8,wv,(1,1,.6),.7),.5),.75,z),ht);c=mix(T,"MIX",M(T,"MULTIPLY",rp(T,bs,1.25,.05),.86),c,mix(T,"MIX",nz(T,8.,5,wv),(.135,.100,.068,1),(.29,.225,.150,1)))
+    ao=N(T,"AmbientOcclusion",samples=3);ao.inputs["Distance"].default_value=.10;c=mix(T,"MULTIPLY",M(T,"MULTIPLY",rp(T,ao.outputs["AO"],.92,.35),.6),c,(.33,.27,.21,1))
+    # 꺾쇠 아래로 흘러내린 녹물
+    xz=N(T,"SeparateXYZ");L(co,xz.inputs[0]);ax=M(T,"ABSOLUTE",xz.outputs[0]);rs=None
+    for zb in(.45,1.20):
+        dn=M(T,"SUBTRACT",zb+.03,z);k=M(T,"MULTIPLY",M(T,"GREATER_THAN",dn,0.),rp(T,dn,.42,.0))
+        for hx in(.10,.22):
+            w=rp(T,M(T,"ADD",M(T,"ABSOLUTE",M(T,"SUBTRACT",ax,hx)),M(T,"MULTIPLY",M(T,"SUBTRACT",nz(T,1.,5,wv,(26.,26.,3.),.6),.5),.09)),.040,.004);t=M(T,"MULTIPLY",k,w);rs=t if rs is None else M(T,"MAXIMUM",rs,t)
+    c=mix(T,"MIX",M(T,"MULTIPLY",M(T,"MULTIPLY",rs,M(T,"GREATER_THAN",xz.outputs[1],0.)),.62),c,(.27,.125,.050,1))
+    c=mix(T,"MIX",M(T,"MULTIPLY",hole,.80),c,(.115,.088,.060,1));c=mix(T,"MIX",M(T,"LESS_THAN",chip,-.5),c,(.075,.062,.050,1))
+    b=hazy(T,c);bp=N(T,"Bump");bp.inputs["Distance"].default_value=1.;h=M(T,"ADD",M(T,"ADD",M(T,"MULTIPLY",hole,-.0085),M(T,"MULTIPLY",bed,.005)),M(T,"ADD",M(T,"MULTIPLY",nz(T,22.,7,v,None,.66),.0045),M(T,"MULTIPLY",nz(T,160.,3,v),.0007)));L(h,bp.inputs["Height"]);L(bp.outputs[0],b.inputs["Normal"]);b.inputs["Roughness"].default_value=.82;return m
+def rust():
+    """벼린 쇠: 검은 산화피막, 붉은 녹, 닳아 어두운 자리(X)"""
+    m=bpy.data.materials.new("X_rust");T=nodes(m);L=T.links.new;a=nz(T,9.,8,None,None,.72);f=nz(T,70.,5,None,None,.65);c=mix(T,"MIX",rp(T,a,.36,.62),(.038,.032,.028,1),(.165,.070,.030,1));c=mix(T,"MIX",M(T,"MULTIPLY",rp(T,f,.52,.68),.65),c,(.265,.120,.045,1));c=mix(T,"MIX",M(T,"MULTIPLY",rp(T,nz(T,2.2,5),.52,.66),.55),c,(.055,.045,.040,1))
+    b=hazy(T,c);b.inputs["Metallic"].default_value=.25;b.inputs["Roughness"].default_value=.68;b.inputs["Specular IOR Level"].default_value=.5;bp=N(T,"Bump");bp.inputs["Distance"].default_value=1.;L(M(T,"ADD",M(T,"MULTIPLY",a,.004),M(T,"MULTIPLY",f,.0012)),bp.inputs["Height"]);L(bp.outputs[0],b.inputs["Normal"]);return m
 def wall_far():
     m=bpy.data.materials.new("X_wall");T=nodes(m);hazy(T,mix(T,"MIX",rp(T,nz(T,.5),.4,.65),(.62,.52,.38,1),(.45,.34,.24,1)));return m
 def brick(name="X_brick",arch=False):
@@ -62,10 +107,17 @@ def brick(name="X_brick",arch=False):
         # 벽돌 묶음마다 다른 색: 가로로 긴 줄무늬(가마와 재활용 벽돌의 섞임)
         b2=N(T,"TexBrick",offset=.37,offset_frequency=2,squash=.7,squash_frequency=3)
         for k,x in(("Scale",1.),("Brick Width",1.25),("Row Height",.165),("Mortar Size",0.),("Color1",(0,0,0,1)),("Color2",(1,1,1,1)),("Mortar",(.5,.5,.5,1))):b2.inputs[k].default_value=x
-        L(uv,b2.inputs["Vector"]);w4=N(T,"RGBToBW");L(b2.outputs["Color"],w4.inputs[0]);s1=M(T,"ADD",M(T,"MULTIPLY",nz(T,1.,6,uv,(4.5,8.,1),.75),.78),M(T,"MULTIPLY",w4.outputs[0],.16));s2=nz(T,1.,4,uv,(.38,.85,1),.66);t=M(T,"ADD",M(T,"ADD",M(T,"MULTIPLY",one.outputs[0],.55),-.08),M(T,"ADD",M(T,"MULTIPLY",s1,1.25),M(T,"MULTIPLY",M(T,"SUBTRACT",s2,.12),.90)))
+        L(uv,b2.inputs["Vector"]);w4=N(T,"RGBToBW");L(b2.outputs["Color"],w4.inputs[0]);s1=M(T,"ADD",M(T,"MULTIPLY",nz(T,1.,6,uv,(6.,8.,1),.75),.55),M(T,"MULTIPLY",w4.outputs[0],.16));s2=nz(T,1.,4,uv,(.38,.85,1),.66);t=M(T,"ADD",M(T,"ADD",M(T,"MULTIPLY",one.outputs[0],.55),.065),M(T,"ADD",M(T,"MULTIPLY",s1,1.25),M(T,"MULTIPLY",M(T,"SUBTRACT",s2,.12),.90)))
         rd=N(T,"ValToRGB");e=rd.color_ramp.elements;e[0].position=.70/1.6;e[0].color=(.195,.105,.068,1);e[1].position=1.42/1.6;e[1].color=(.525,.385,.250,1);q=e.new(.98/1.6);q.color=(.365,.210,.128,1);q=e.new(1.18/1.6);q.color=(.440,.285,.177,1);L(M(T,"DIVIDE",t,1.6),rd.inputs[0]);c=rd.outputs[0]
         # 하루 작업 구획: 비계 단(약 1.4 m, X)과 길이 4~9 m로 나뉜 색 차이
         lift=M(T,"FLOOR",M(T,"DIVIDE",M(T,"MULTIPLY_ADD",nz(T,.13,2,uv),.5,v),1.42));wn=N(T,"TexWhiteNoise",noise_dimensions="1D");L(lift,wn.inputs["W"]);seg=M(T,"FLOOR",M(T,"DIVIDE",M(T,"MULTIPLY_ADD",wn.outputs["Value"],9.,M(T,"MULTIPLY_ADD",nz(T,.8,3,uv),.7,u)),6.4));cx=N(T,"CombineXYZ");L(lift,cx.inputs[0]);L(seg,cx.inputs[1]);w2=N(T,"TexWhiteNoise",noise_dimensions="3D");L(cx.outputs[0],w2.inputs["Vector"]);c=mix(T,"MULTIPLY",.8,c,mix(T,"MIX",w2.outputs["Value"],(.62,.58,.60,1),(1.32,1.29,1.22,1)))
+        # 켜 묶음: 벽돌 묶음(가마, 해체한 기와)이 바뀔 때마다 4켜, 9켜 단위로 색이 바뀐다. 해가 정면이라 그림자가 없을 때도 읽히도록 색 자체의 차이로 준다(정도는 X)
+        jw=N(T,"TexWhiteNoise",noise_dimensions="1D");L(M(T,"FLOOR",M(T,"DIVIDE",v,.055)),jw.inputs["W"]);jag=jw.outputs["Value"]   # 켜마다 끝이 들쭉날쭉
+        def band(rows,ln,off,sd):
+            wob=M(T,"MULTIPLY_ADD",nz(T,.25,2,uv),.05,v);r_=M(T,"FLOOR",M(T,"DIVIDE",wob,rows*.055));a_=N(T,"TexWhiteNoise",noise_dimensions="1D");L(M(T,"ADD",r_,sd),a_.inputs["W"]);x_=M(T,"DIVIDE",M(T,"MULTIPLY_ADD",a_.outputs["Value"],off,M(T,"MULTIPLY_ADD",nz(T,.9,3,uv),1.0,M(T,"MULTIPLY_ADD",jag,.34*ln,u))),ln);cc=N(T,"CombineXYZ");L(r_,cc.inputs[0]);L(M(T,"FLOOR",x_),cc.inputs[1]);cc.inputs[2].default_value=sd;w_=N(T,"TexWhiteNoise",noise_dimensions="3D");L(cc.outputs[0],w_.inputs["Vector"]);s_=N(T,"SeparateColor");L(w_.outputs["Color"],s_.inputs[0]);return s_.outputs
+        b4=band(5,1.5,7.,3.);b9=band(13,3.1,11.,9.);b1=band(2,.55,5.,17.)
+        c=mix(T,"MULTIPLY",WB*.62,c,mix(T,"MIX",b4[0],(.64,.62,.62,1),(1.32,1.32,1.28,1)));c=mix(T,"MULTIPLY",WB*.75,c,mix(T,"MIX",b9[0],(.66,.64,.64,1),(1.26,1.27,1.22,1)));c=mix(T,"MULTIPLY",WB*.30,c,mix(T,"MIX",b1[0],(.60,.58,.57,1),(1.38,1.38,1.34,1)))
+        c=mix(T,"MIX",M(T,"MULTIPLY",M(T,"GREATER_THAN",b4[1],.88),WB*.32),c,(.56,.42,.27,1));c=mix(T,"MIX",M(T,"MULTIPLY",M(T,"GREATER_THAN",b9[1],.88),WB*.45),c,(.27,.150,.105,1))
         # 크고 불규칙한 보수 자리: 더 노랗거나 더 어두운 벽돌
         r1=rp(T,nz(T,.16,7,uv,(1,1.5,1),.6),.60,.625);c=mix(T,"MIX",M(T,"MULTIPLY",r1,.85),c,(.47,.33,.205,1));r2=rp(T,nz(T,.21,7,uv,(1.3,1,1),.6),.63,.65);c=mix(T,"MIX",M(T,"MULTIPLY",r2,.7),c,(.245,.135,.09,1))
         c=mix(T,"MULTIPLY",1.,c,mix(T,"MIX",tone,(.62,.60,.60,1),(1.38,1.36,1.30,1)))
@@ -116,4 +168,4 @@ def leaf(name,a,b_):
     m=bpy.data.materials.new(name);T=nodes(m);isl=N(T,"NewGeometry").outputs["Random Per Island"];ob=N(T,"ObjectInfo").outputs["Random"];c=mix(T,"MIX",M(T,"ADD",M(T,"MULTIPLY",isl,.55),M(T,"MULTIPLY",ob,.45)),a,b_);hazy(T,c,sh=(.22,));return m
 def far_mats(AO,BO):
     D={"ground":ground(AO,BO),"wall_far":wall_far(),"brick":brick(),"arch":brick("X_brick_arch",True),"stone":stone(),"roof":roof(),"slope":slope(),"leaf":leaf("X_leaf",(.042,.056,.020,1),(.150,.170,.068,1)),"straw":leaf("X_straw",(.17,.16,.065,1),(.40,.33,.17,1))}
-    D["stucco"]=stucco();D["iron"]=flat("X_iron",(.055,.045,.038));D["dust"]=flat("X_dust",(.36,.28,.19));D["roof_far"]=D["roof"];D["tree_far"]=D["leaf"];return D
+    D["stucco"]=stucco();D["cippus"]=cippus();D["rust"]=rust();D["iron"]=flat("X_iron",(.055,.045,.038));D["dust"]=flat("X_dust",(.36,.28,.19));D["roof_far"]=D["roof"];D["tree_far"]=D["leaf"];return D
