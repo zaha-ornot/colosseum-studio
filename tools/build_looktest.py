@@ -91,7 +91,7 @@ def stone(g,poly,d0,dep,plane="wall",wear=1.,gap=.0012,layers=1,step=.075):
         for _ in range(rng.poisson(2.2)):w_=rng.uniform(.04,.20);c=c+min(.006*(1+rng.pareto(1.5)),w_/4,.035)*np.clip(1-np.abs(arc-rng.uniform(0,arc[-1]))/w_,0,1)**.6
     if WR<=1 and plane=="wall":
         c=c*rng.uniform(.8,2.6)
-        for _ in range(rng.poisson(1.5*min(1,wear))):w_=rng.uniform(.03,.13);c=c+min(.004*(1+rng.pareto(1.6)),w_/4,.022)*np.clip(1-np.abs(arc-rng.uniform(0,arc[-1]))/w_,0,1)**.6
+        for _ in range(rng.poisson(1.5*min(1,wear)) if wear>.5 else 0):w_=rng.uniform(.03,.13);c=c+min(.004*(1+rng.pareto(1.6)),w_/4,.022)*np.clip(1-np.abs(arc-rng.uniform(0,arc[-1]))/w_,0,1)**.6
         if len(edge):   # 아치 기둥의 바깥 모서리는 2~8 mm로 둥글게 닳는다
             ue=np.abs(np.abs(p[:,0,None]-np.asarray(edge)[None]).min(1)-PWH)<.02
             if ue.any():
@@ -645,6 +645,8 @@ print("삼각형",sum(sum(len(p.vertices)-2 for p in o_.data.polygons) for o_ in
 KEEP=[n for n in os.environ.get("KEEP","").split(",") if n]
 with bpy.data.libraries.load(R+"/build/blockout.blend") as (a,b):
     print("블록아웃 객체:",a.objects);b.objects=[n for n in a.objects if n.startswith(("wall2","wall3","vault","floor_0","floor_1","floor_2","floor_3","inner4","portico","cavea","ligneis"))]
-for x in b.objects:bpy.context.scene.collection.objects.link(x)
+for x in b.objects:
+    bpy.context.scene.collection.objects.link(x)
+    if x.name=="floor_0":x.location.z-=.02   # 기울인 포장판 사이로 비례 모형 바닥이 올라오지 않게 내린다
 bpy.ops.wm.save_as_mainfile(filepath=R+"/build/"+os.environ.get("OUT","looktest")+".blend",compress=True)
 print("모서리 돌",PE_[0])

@@ -34,7 +34,9 @@
   "S26": "검수자의 동쪽 항공사진 pa_veduta_aerea_est.jpg 대조 (docs/reviews/review_06.md)",
   "S27": "Desgodetz, Les edifices antiques de Rome, 1682, 실측 도판 I~XIII (reference/surveys/desgodetz_*.png). 1 pied=0.32484 m",
   "S28": "Taylor & Cresy, Architectural Antiquities of Rome 2권, 1821-22, 도판과 본문 (reference/surveys/cresy_*.png, sources/web/cresy_taylor_colosseum.txt)",
-  "S29": "Colagrossi, L'anfiteatro Flavio nei suoi venti secoli di storia, 1913, 63쪽과 68쪽 (archive.org lanfiteatroflavi00colauoft)"
+  "S29": "Colagrossi, L'anfiteatro Flavio nei suoi venti secoli di storia, 1913, 63쪽과 68쪽 (archive.org lanfiteatroflavi00colauoft)",
+  "S30": "Notizie degli scavi di antichita 1895, 101쪽: 콜로세움 앞 경계석 발굴 보고 (archive.org notiziedegliscav1895accauoft)",
+  "S31": "Bullettino della Commissione archeologica comunale di Roma 1895, 118쪽: 같은 발굴 (archive.org bullettinodella04unkngoog)"
  },
  "items": [
   {
@@ -1343,29 +1345,29 @@
    "id": "cippus",
    "ko": "경계석 (폭, 두께, 높이)",
    "value": [
-    0.55,
-    0.35,
+    0.7,
+    0.6,
     1.75
    ],
    "unit": "m",
    "grade": "C",
    "src": [
-    "S9",
-    "S11"
+    "S30",
+    "S31"
    ],
-   "note": "S9 눈읽기 또는 제작자 가정. 2단계에서 근거를 확보하기 전에는 확정하지 않음",
+   "note": "아치 XXIII~XXV 앞에서 제자리에 나온 5개. S30 높이 1.73, 폭 0.70, 두께는 글자가 깨짐. S31 1.75 x 0.76 x 0.60. 두 글은 같은 발굴이라 독립 자료가 아니어서 C. 간격 평균 3.40. 이전 값 0.55, 0.35는 근거가 없어 바꿈. 실물 사진이나 현대 실측으로는 확인하지 못함",
    "range": [
     [
-     0.4,
-     0.8
+     0.7,
+     0.76
     ],
     [
-     0.25,
-     0.6
+     0.55,
+     0.65
     ],
     [
-     1.2,
-     2.0
+     1.7,
+     1.78
     ]
    ]
   },
