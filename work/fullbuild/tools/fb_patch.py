@@ -108,8 +108,7 @@ CAPS=list(b_.meshes)
     s=rep(s,"ds=np.linspace(d0,d1,rows+1);ds[1:-1]+=rng.uniform","ds=np.linspace(d0,d1,rows+1);ds[1:-1]+=hrng(d0+50,z+5,3).uniform")
     s=rep(s,"x=U0+rng.uniform(0,.8);c=[U0,x]\n        while U1-c[-1]>Ls[1]:c.append(c[-1]+rng.uniform(*Ls))\n        c.append(U1)",
             "u0_,u1_=U0+soff(K0,a+50,.6),U1+soff(K1+1,a+50,.6);c=[u0_]\n        while u1_-c[-1]>Ls[1]:c.append(c[-1]+rng.uniform(*Ls))\n        c.append(u1_)")
-    a=s.index("# 뒤쪽 회랑은 블록아웃에서");s=s[:a]+'''
-import light_block;light_block.add(globals())   # 검수 20 B: 줄눈으로 새는 빛을 막는 얇은 판
+    a=s.index("# 뒤쪽 회랑은 블록아웃에서");s=s[:a]+("" if "light_block.add(globals())" in s[:a] else "\nimport light_block;light_block.add(globals())\n")+'''
 PRE=f"FB{K0:02d}-{K1:02d}_"
 for o_ in list(bpy.data.objects):
     o_.name=PRE+o_.name

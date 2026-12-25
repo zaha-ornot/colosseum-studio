@@ -30,5 +30,6 @@ keep=C.light;C.light=lambda B,g:B   # 원래 Stones로
 for k in NM+["vomitoria_passage"]:bpy.data.objects.remove(bpy.data.objects[k])
 bpy.ops.outliner.orphans_purge(do_recursive=True);C.build(R);B=tree(NM);b=down(B);d=a-b;m=~np.isnan(d);q=np.abs(d[m])
 ok("높이 차: 가운데값 2 cm, 95% 6 cm 안",np.median(q)<.02 and np.quantile(q,.95)<.06,f"가운데값 {np.median(q)*1000:.1f} mm, 95% {np.quantile(q,.95)*1000:.0f} mm, 20 cm 넘는 광선 {(q>.2).mean()*100:.2f}% (단 모서리에서는 이음 자리와 닳음 때문에 한 단 높이가 난다)")
+for i in np.nonzero(np.isnan(a)!=np.isnan(b))[0]:print("  한쪽만 빈 광선",Q[i][:2],"가벼운 판",a[i],"원래",b[i],"옆 5 mm",[(lambda h:h[0].z if h[0] else None)(B.ray_cast(Q[i]+Vector((x,y,0)),Vector((0,0,-1)))) for x,y in((.005,0),(0,.005))])
 ok("한쪽만 빈 광선 없음",(np.isnan(a)!=np.isnan(b)).sum()==0,int((np.isnan(a)!=np.isnan(b)).sum()))
 print("실패",F)

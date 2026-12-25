@@ -30,14 +30,14 @@ def light(Base,G):
         def add(s,u0,u1,sec,k=4,ch=.004,w=1.,tint=None,cap=True,clean=False,uv=None,tilt=0.,ed=None,zc=None,rot=None,wear=None,dish=0.):
             step=tint is not None and tint[1]>1.5;sec=np.asarray(sec,float);core=not cap and ch==0. and len(sec)>12
             sec=sec if core else thin(sec,.016);n=len(sec);k=1 if core or (zc is not None and not step) else 1;m=int(G["LR"].integers(0,60))+(100 if step else 0)
-            r=4 if core else 2   # 속 덩이는 1.8 m를 셋으로 나눈다: 현과 호의 차이로 벽판(2.2 cm)을 뚫고 나오지 않게
+            r=4 if core else 7 if cap and ch==0. and tint is None else 2   # 포디움 계단처럼 폭이 다른 두 돌이 맞닿는 곳은 더 잘게 나눠 틈이 없게 한다. 속 덩이는 1.8 m를 셋으로 나눈다: 현과 호의 차이로 벽판(2.2 cm)을 뚫고 나오지 않게
             U=np.repeat(np.linspace(u0,u1,r),n);s.v.append(pe(U,np.tile(sec[:,0],r),np.tile(sec[:,1],r)));i=np.arange(n-1);keep=np.ones(n-1,bool)
             if core:   # 출입구 안쪽의 막은 끝벽은 빼고 어두운 통로로 잇는다
                 for o in G["ENDS"]:
                     e=(np.abs(sec[:-1,0]+o[0])<1e-6)&(np.abs(sec[1:,0]+o[0])<1e-6)&(np.abs(np.minimum(sec[:-1,1],sec[1:,1])-o[1])<.05)&(np.abs(np.maximum(sec[:-1,1],sec[1:,1])-o[2])<.05);keep&=~e
                 s.skip+=(~keep).sum()
             i=np.concatenate([i[keep]+s.n+q*n for q in range(r-1)]);s.face(np.c_[i,i+n,i+n+1,i+1].tolist(),m)
-            if cap and (zc is None or wear is not None):s.face([(s.n+np.arange(n)).tolist(),(s.n+n+np.arange(n)[::-1]).tolist()],m)
+            if cap and (zc is None or wear is not None):s.face([(s.n+np.arange(n)).tolist(),(s.n+(r-1)*n+np.arange(n)[::-1]).tolist()],m)
             s.n+=r*n
         def block(s,a,b,P,d):
             P=np.array([p for p,q in zip(P,P[1:]+P[:1]) if abs(p[0]-q[0])+abs(p[1]-q[1])>1e-4]);n=len(P)
