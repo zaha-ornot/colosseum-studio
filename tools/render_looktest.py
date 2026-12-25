@@ -158,6 +158,18 @@ for m in bpy.data.materials:
     elif k=="wood":wood(m)
     elif k=="stucco":plaster(m)
     else:simple(m,tuple(m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value)[:3] if m.node_tree and "Principled BSDF" in m.node_tree.nodes else (.5,.45,.36),.9)
+def sills():
+    """안쪽 기둥 줄의 문턱: 비례 모형에서 온 2 cm 턱이 회벽 재질이라 흰 판으로 보였다. 윗면을 바닥 돌로 하고 바닥에 맞춰 낮춘다"""
+    fm=bpy.data.materials.get("trav_floor");n=0
+    for o in bpy.data.objects:
+        if not fm or o.type!="MESH" or not o.name.startswith("wall2_L1"):continue
+        me=o.data;z=np.empty(len(me.vertices)*3,"f");me.vertices.foreach_get("co",z);z=z.reshape(-1,3);k=abs(z[:,2]-.02)<.004;z[k,2]=.0105;me.vertices.foreach_set("co",z.ravel());me.materials.append(fm);i=len(me.materials)-1
+        for f in me.polygons:
+            if max(z[v,2] for v in f.vertices)<.0125:f.material_index=i;n+=1
+        if not me.attributes.get("flat"):me.attributes.new("flat","FLOAT_VECTOR","POINT").data.foreach_set("vector",z.ravel())   # 트래버틴 무늬의 좌표
+        me.update()
+    print("문턱 면",n)
+if AGE<2:sills()
 if os.environ.get("STAT") and AGE<2:import statues;statues.build(*map(int,os.environ["STAT"].split(",")),cam=p)   # STAT="2,17": 그 칸들의 2·3층 아치에 조각상
 if not os.environ.get("NOSUR") and not clay:
     sys.path.insert(0,R+"/tools");import surround,far_mats;surround.build(AO,BO,2.15+V["pavement"],-2*V["stylobate"][0],None,FM:=far_mats.far_mats(AO,BO))

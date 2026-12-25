@@ -109,32 +109,27 @@ def brickmap():
     if _BM:return _BM
     import numpy as np
     g=np.random.default_rng(1723);C=int(MW/MC);tone=np.zeros((MR,C));hue=tone.copy();wide=tone.copy();off=tone.copy();pid=np.zeros((MR,C),int);hole=tone.copy();cc=np.arange(C)
-    def runs(r0,r1,lo,hi,st):   # 같은 켜 묶음을 가로로 끊는다. 끝은 두세 켜마다 반 벽돌씩 들고 나는 톱니
-        x=g.integers(0,int(hi/MC));out=[]
-        while x<C:
-            n=int(g.uniform(lo,hi)/MC);rr=np.arange(r0,r1);e0=x+np.repeat(g.integers(-st,st+1,len(rr)),2)[:len(rr)];out.append((rr,e0,n));x+=n
-        return out
     LF=[0]
     while LF[-1]<MR:LF.append(LF[-1]+int(g.integers(25,29)))                            # 비계 한 단 약 1.42 m
-    for a,b in zip(LF,LF[1:]):
-        b=min(b,MR)
-        for rr,e0,n in runs(a,b,3.5,9,4):
-            t,h=g.normal(0,.50),g.normal(0,.6)
-            for r,e in zip(rr,e0):tone[r,np.arange(e,e+n+6)%C]=t;hue[r,np.arange(e,e+n+6)%C]=h
-    r=0;t2=np.zeros_like(tone);h2=t2.copy()
-    while r<MR:                                                                        # 벽돌 짐(4~10켜)마다 다른 색
-        n_=int(g.integers(4,11));
-        for rr,e0,n in runs(r,min(MR,r+n_),1.0,4.2,4):
-            t,h=g.normal(0,1.),g.normal(0,1.)
-            for q,e in zip(rr,e0):t2[q,np.arange(e,e+n+4)%C]=t;h2[q,np.arange(e,e+n+4)%C]=h
-        r+=n_
-    tone=tone*.50+t2*.45;hue=hue*.40+h2*.30
-    for k in range(46):                                                                # 보수 자리: 켜를 따라 계단꼴
-        h=int(np.clip(g.lognormal(2.75,.55),6,52));w=g.lognormal(2.6,.5);r0=int(2+((k*.7548777)%1)*(MR-h-4));x0=int(((k*.618034)%1+g.uniform(-.008,.008))*C)%C;l=0;rt=int(np.clip(w,6,46));kind=g.choice(3,p=[.42,.34,.24]);d=g.choice([-1,1],p=[.6,.4])*g.uniform(.010,.026);q=0
+    G=np.random.default_rng(2407);un=lambda a:(a-a.mean())/a.std()
+    # 색이 다른 벽돌 묶음(검수 24): 길이 0.6~2 m, 3~8켜. 줄을 맞추지 않고 흩어 놓아 벽을 가로지르는 띠가 생기지 않으며, 양 끝은 켜마다 따로 반 벽돌씩 들고 난다
+    def lots(N_,a,b,m0,m1,st):
+        T_,H_=np.zeros_like(tone),np.zeros_like(tone)
+        for _ in range(N_):
+            n=int(round(G.uniform(a,b)/MC));m=int(G.integers(m0,m1));r0=int(G.integers(-m1,MR));x=int(G.integers(C));t,h=G.normal(0,1.),G.normal(0,1.)
+            for q in range(max(r0,0),min(r0+m,MR)):
+                i=np.arange(x-int(G.integers(0,st)),x+n+int(G.integers(0,st)))%C;T_[q,i]=t;H_[q,i]=h
+        return un(T_),un(H_)
+    t2,h2=lots(7000,.6,2.,3,9,4);t3,h3=lots(42000,.25,.5,2,6,2)
+    # 낱장(한 켜 걸러 반 장 어긋남)과 벽돌 서너 장 크기의 점무늬: 가로세로가 같은 크기(0.25~0.6 m)라 결의 방향이 없다
+    br=G.normal(size=(MR,C//2+1)).repeat(2,1);br=np.stack([np.roll(br[r],r%2)[:C] for r in range(MR)]);tone=.21*t2+.34*t3+.46*un(br);hue=.20*h2+.24*h3+.24*np.roll(br[::-1],7,1)
+    for k in range(46):                                                                # 보수 자리. 폭은 높이의 3배까지(길쭉한 띠는 널빤지로 읽힘, 검수 24)
+        h=int(np.clip(g.lognormal(2.75,.55),6,52));w=g.lognormal(2.6,.5);r0=int(2+((k*.7548777)%1)*(MR-h-4));x0=int(((k*.618034)%1+g.uniform(-.008,.008))*C)%C;l=0;rt=int(np.clip(w,6,max(7,min(46,h*1.3))));kind=g.choice(3,p=[.42,.34,.24]);d=g.choice([-1,1],p=[.6,.4])*g.uniform(.004,.009);q=0
         dt,dh,dw=((.62,1.2,.7),(-1.15,-.8,.35),(.35,-.5,1.))[kind];dt*=g.uniform(.7,1.15)
-        while q<h:
-            s_=int(g.integers(2,5));l+=int(g.choice([-2,-1,0,0,1,2]));rt+=int(g.choice([-2,-1,0,0,1,2]));l=max(-5,min(5,l));rt=max(rt,l+6);y=slice(r0+q,min(r0+q+s_,r0+h));i=np.arange(x0+l,x0+rt)%C
-            tone[y,i]=dt+tone[y,i]*.25;hue[y,i]=dh+hue[y,i]*.25;wide[y,i]=dw;off[y,i]=d;pid[y,i]=k+1;q+=s_
+        while q<h:                                                                     # 둘레는 켜마다 벽돌 반 장씩 따로 들쭉날쭉. 윗단과 아랫단은 좁아져 곧은 변이 없다
+            l=int(np.clip(l+G.integers(-1,2),-4,4));rt=int(np.clip(rt+G.integers(-1,2),l+4,64));cut=max(0,3-min(q,h-1-q))*max(1,(rt-l)//9);e0,e1=x0+l+int(G.integers(0,3))+int(cut*G.uniform(.3,1.6)),x0+rt-int(G.integers(0,3))-int(cut*G.uniform(.3,1.6))
+            if e1>e0:y=r0+q;i=np.arange(e0,e1)%C;tone[y,i]=dt*.75+tone[y,i]*.8;hue[y,i]=dh*.75+hue[y,i]*.7;wide[y,i]=dw*.6;off[y,i]=d;pid[y,i]=k+1
+            q+=1
     for a in LF[1:-1]:                                                                 # 비계 구멍: 단마다 같은 높이, 위아래 단이 거의 한 줄
         x=1.2
         while x<MW-1:
@@ -145,7 +140,6 @@ def brickmap():
                 L_=int(g.integers(5,18))
                 for q in range(L_):tone[max(0,a_-1-q),c:c+w]-=1.5*(1-q/L_)                 # 구멍 밑 빗물 자국
             x+=2.62
-    e=np.zeros_like(tone);up=np.roll(pid,-1,0);e[(up!=pid)]=1;e[(np.roll(pid,1,1)!=pid)]=1;tone-=e*.9        # 보수 자리 둘레의 벌어진 이음과 때
     _BM=dict(tone=tone,hue=hue,wide=wide,off=off,pid=pid,hole=hole);return _BM
 def brickimg():
     import numpy as np

@@ -11,6 +11,7 @@ from mathutils import Matrix
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,os.path.join(R,"tools"))
 from plan_curve import ring,tangent
 FRONT,CENTER=.10,.525      # 벽면에서 받침 앞면, 상의 중심까지(m, X)
+TURN=eval(os.environ.get("TURN","{(2,5):-25}"))   # {(층, 칸): 도} 아래에서 볼 때 손과 얼굴이 겹치는 상만 따로 돌린다(X)
 NEAR=26.                   # 카메라에서 이보다 가까우면 고해상
 SEX=dict(A="w",B="w",C="w",D="m",E="m",F="m");TWIN={"A":"C","C":"A","D":"F","F":"D"}   # statues_cc0.blend: 여 A B C, 남 D E F. 같은 몸에서 나온 두 상은 나란히 두지 않는다
 def order(names,seed=int(os.environ.get("STATUE_SEED","140"))):   # 여섯 상을 가리지 않고 놓는 차례. 1000이면 5~7번 칸에 토가상 D, F가 오지 않는다(12차에 쓰던 값)
@@ -71,6 +72,6 @@ def build(K0,K1,cam=None,floors=(1,2),blend=None,lod=None):
             def M(d,z,r=0.,m=1.):
                 x,y=map(float,ring(AO,BO,a,d));return Matrix.Translation((x,y,z))@Matrix(((tx,-nx,0,0),(ty,-ny,0,0),(0,0,1,0),(0,0,0,1)))@Matrix.Rotation(math.radians(r),4,"Z")@Matrix.Scale(m,4)
             o=bpy.data.objects.new(f"X_pedestal_L{i+1}_{k}",src["statue_pedestal"]);o.matrix_world=M(SB[i]+FRONT,zf+P0);col.objects.link(o)
-            n=names[G[i-1,k]];m=M(SB[i]+CENTER,zf+P0,yaw[i-1,k],sc_[i-1,k]);near=lod=="high" or lod is None and cam is not None and (m.translation-cam).length<NEAR
+            n=names[G[i-1,k]];m=M(SB[i]+CENTER,zf+P0,yaw[i-1,k]+TURN.get((i+1,k),0),sc_[i-1,k]);near=lod=="high" or lod is None and cam is not None and (m.translation-cam).length<NEAR
             o=bpy.data.objects.new(f"X_{n}_L{i+1}_{k}",src[n if near else n+"_low"]);o.matrix_world=m;col.objects.link(o);out.append((i+1,k,n,near))
-    print("조각상",len(out),"고해상",sum(x[3] for x in out));return out
+    print("가까운 상",sorted((round((bpy.data.objects[f"X_{n}_L{l}_{k}"].matrix_world.translation-cam).length,1),l,k,n) for l,k,n,_ in out)[:5]) if cam is not None else None;print("조각상",len(out),"고해상",sum(x[3] for x in out));return out

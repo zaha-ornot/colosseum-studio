@@ -4,6 +4,7 @@
 import bpy,bmesh,sys,os,json,time
 import numpy as np
 from scipy import sparse
+import scipy.sparse.csgraph
 from PIL import Image
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,R+"/tools")
 from plan_curve import ring
@@ -30,7 +31,7 @@ def tex(n):
 TX={n:tex(n) for n in("rock_08","rock_06","worn_rock_natural_01")}
 def tri(p,n,T,tile):
     """스캔 높이를 세 방향에서 입힌다"""
-    w=np.abs(n)**4;w/=w.sum(1,keepdims=True);r=0
+    w=np.abs(n)**4+1e-9;w/=w.sum(1,keepdims=True);r=0   # 법선이 0인 꼭짓점에서도 나눌 수 있게
     for k,(i,j) in enumerate(((1,2),(0,2),(0,1))):
         x=p[:,i]/tile*1024+k*311;y=p[:,j]/tile*1024+k*97;i0=np.floor(x).astype(int);j0=np.floor(y).astype(int);a=x-i0;b=y-j0;m=1023
         r=r+w[:,k]*((T[j0&m,i0&m]*(1-a)+T[j0&m,(i0+1)&m]*a)*(1-b)+(T[(j0+1)&m,i0&m]*(1-a)+T[(j0+1)&m,(i0+1)&m]*a)*b)
@@ -111,19 +112,50 @@ def chunk(u0,u1,z0,z1,vx,idx):
             if not len(ii):continue
             wob=1+.35*(vn(p0[ii],22,idx%50)-.5)*2;h=(np.abs((p0[ii,0]-gx)/rx)**3+np.abs((p0[ii,2]-gz)/rz)**3)**(1/3)/wob;dep[ii]=np.maximum(dep[ii],gd*step(-h,-1.25,-.72))
             holes+=1
+    tr_=fb(p0*[.30,1,2.4],5.,71,2);dep+=(N1[:,1]<-.4)*.010*step(tr_,.60,.74)*(.35+.65*heavy)   # 트래버틴의 결을 따라 가로로 긴 파임
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    hot=np.nonzero(dep>.012)[0]
+    if len(hot):
+        T=BVHTree.FromPolygons(P1.tolist(),f.tolist());th=np.full(len(hot),9.)
+        for i,h in enumerate(hot):
+            q=T.ray_cast(Vector(P1[h]-N1[h]*vx*.6),Vector(-N1[h]),.5)
+            if q[3] is not None:th[i]=q[3]+vx*.6
+        th=np.nan_to_num(th,nan=9.);dep[hot]=np.minimum(dep[hot],np.maximum(.25*th,.002));del T   # 법선이 0인 가장자리에서는 거리가 nan으로 나온다
     y=y-N1*dep[:,None];y=y*.85+.15*(M@y)
+    for _ in range(40):   # 늘어난 면을 편다
+        lg=np.linalg.norm(y[e[:,0]]-y[e[:,1]],axis=1)>3.2*vx
+        if not lg.any():break
+        mk_=np.zeros(n);mk_[e[lg].ravel()]=1;mk_=np.clip(mk_+(M@mk_),0,1)[:,None];y=y+(M@y-y)*mk_*.6
+    _,lab=sparse.csgraph.connected_components(A,directed=False);sz=np.bincount(lab);f=f[sz[lab[f[:,0]]]>max(60,.06/vx**2)]
     cf=p0[f].mean(1);kf=(cf[:,0]>=u0)&(cf[:,0]<u1)&(cf[:,2]>=z0)&(cf[:,2]<z1);f=f[kf];us=np.zeros(n,bool);us[f]=1;mp=np.cumsum(us)-1;y=y[us];sid=sid[us];f=mp[f]
     m=bpy.data.meshes.new(f"ruin_{idx}");m.vertices.add(len(y));m.vertices.foreach_set("co",bend(y).astype("f").ravel());m.loops.add(f.size);m.loops.foreach_set("vertex_index",f.astype("i").ravel());m.polygons.add(len(f));m.polygons.foreach_set("loop_start",np.arange(0,f.size,4).astype("i"));m.update(calc_edges=True)
     m.attributes.new("flat","FLOAT_VECTOR","POINT").data.foreach_set("vector",y.astype("f").ravel());m.attributes.new("sid","FLOAT","POINT").data.foreach_set("value",sid);m.shade_smooth();m.materials.append(MT)
-    c0=m.vertices[f[0,0]].normal;col.objects.link(bpy.data.objects.new(m.name,m));return len(f)
+    assert np.isfinite(y).all(),(idx,'nan 좌표');m['zone']=[float(u0),float(u1),float(z0),float(z1),float(vx)];col.objects.link(bpy.data.objects.new(m.name,m));return len(f)
 MT=bpy.data.objects[NAMES[0]].data.materials[0];tot=0;idx=0
-ZR=[(float(x),float(y)) for x,y in (q.split(":") for q in os.environ.get("ZR","6.9:12.4,12.4:17.8,17.8:23.2,23.2:28.4,28.4:34.4").split(","))]
-for k in np.arange(KB[0],KB[1],.5):
-    for z0,z1 in ZR:
-        dist=max(0,k-NEAR);vx=round(VOX*(1+.22*dist),4)
+ZR=[(*map(float,(q+":1").split(":")[:3]),) for q in (q for q in os.environ.get("ZR","-.6:4.4:2.6,4.4:6.9:1.7,6.9:12.4,12.4:17.8,17.8:23.2,23.2:28.4,28.4:34.4").split(","))]   # 아래:위:격자 배율. 1층은 비스듬히만 보여 성기게 짠다
+NP=int(os.environ.get("PROCS","2"));PART=os.environ.get("PART");TMP=R+f"/build/_{DST}_part"
+if PART is None and NP>1:   # 칸을 나눠 여러 프로세스로 짜고 여기서 모은다
+    import subprocess
+    P=[subprocess.Popen([sys.executable,"-W","ignore",os.path.abspath(__file__),*a_],env=dict(os.environ,PART=str(i))) for i in range(NP)]
+    if any([q.wait() for q in P]):sys.exit("갈래 하나가 실패함")
+    for i in range(NP):
+        with bpy.data.libraries.load(f"{TMP}{i}.blend",link=False) as (A_,B_):B_.objects=[x for x in A_.objects if x.startswith("ruin_")]
+        for o in B_.objects:
+            o.data.materials.clear();o.data.materials.append(MT);col.objects.link(o);tot+=len(o.data.polygons)
+        os.remove(f"{TMP}{i}.blend")
+for ki,k in enumerate(np.arange(KB[0],KB[1],.5)):
+    if PART is None and NP>1:break
+    if PART is not None and ki%NP!=int(PART):idx+=len(ZR);continue
+    for z0,z1,zm in ZR:
+        dist=max(0,k-NEAR);vx=round(min(VOX*(1+.22*dist)*zm,.045),4)
         idx+=1;tot+=chunk(k*B,min(k+.5,KB[1])*B,z0,z1,vx,idx)
     print(f"칸 {k:.1f} 격자 {vx*100:.1f} cm 면 {tot/1e6:.1f}M {time.time()-T0:.0f}초",flush=True)
 print("꺾쇠 구멍",holes)
+if PART is not None:
+    for o in bpy.data.objects:
+        if o.name.startswith("ruin_"):o.data.materials.clear()
+    bpy.data.libraries.write(f"{TMP}{PART}.blend",{o for o in bpy.data.objects if o.name.startswith("ruin_")});sys.exit(0)
 # 새로 짠 자리의 원래 면을 지운다
 zl,zh=ZR[0][0],ZR[-1][1]
 for n in NAMES:

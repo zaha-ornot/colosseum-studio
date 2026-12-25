@@ -34,6 +34,7 @@ AGE=2.6 OUT=lt_aged_raw python tools/build_looktest.py 2 17   유적판 바탕 (
 VOX=.013 python tools/weather_ruin.py lt_aged_raw lt_aged 2.6 12.4   유적판의 닳음 -> build/lt_aged.blend (약 10분)
 python tools/check_looktest.py looktest                형상 점검, "실패 0"이어야 함
                                                        유적판은 닳기 전 바탕(lt_aged_raw)으로 점검한다
+python tools/check_ruin.py lt_aged                     닳은 유적판 점검, "실패 0"이어야 함
 python tools/check_podium.py                           관중석 점검
 python tools/render_finals.py 1100 32 [장면이름 ...]   본 렌더 -> build/final/
 ```
