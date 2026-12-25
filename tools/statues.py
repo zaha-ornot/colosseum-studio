@@ -11,8 +11,9 @@ from mathutils import Matrix
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,os.path.join(R,"tools"))
 from plan_curve import ring,tangent
 FRONT,CENTER=.10,.525      # 벽면에서 받침 앞면, 상의 중심까지(m, X)
-TURN=eval(os.environ.get("TURN","{(2,5):-25}"))   # {(층, 칸): 도} 아래에서 볼 때 손과 얼굴이 겹치는 상만 따로 돌린다(X)
+TURN=eval(os.environ.get("TURN","{}"))   # {(층, 칸): 도} 아래에서 볼 때 손과 얼굴이 겹치는 상만 따로 돌린다(X)
 NEAR=26.                   # 카메라에서 이보다 가까우면 고해상
+FIX={140:(3,"CFADEBFCDAEBCF")}   # 씨앗 140의 2층 3~16번 칸만 다시 푼 차례(9칸이 바뀜, 3층은 그대로): 대표 장면 맨 앞(2층 5번)에 아래에서 덩어리로 보이는 접시 든 상(F) 대신 윤곽이 또렷한 A가 오게 한다(X, 연출)
 SEX=dict(A="w",B="w",C="w",D="m",E="m",F="m");TWIN={"A":"C","C":"A","D":"F","F":"D"}   # statues_cc0.blend: 여 A B C, 남 D E F. 같은 몸에서 나온 두 상은 나란히 두지 않는다
 def order(names,seed=int(os.environ.get("STATUE_SEED","140"))):   # 여섯 상을 가리지 않고 놓는 차례. 1000이면 5~7번 칸에 토가상 D, F가 오지 않는다(12차에 쓰던 값)
     """160자리(2층 80 + 3층 80)의 차례. K0~K1과 상관없이 늘 같은 자리에 같은 상.
@@ -37,7 +38,12 @@ def order(names,seed=int(os.environ.get("STATUE_SEED","140"))):   # 여섯 상�
                     C.pop()
                     if not C:break
             if len(C)>80:return g
-    g0=fill(None);G=np.array([g0,fill(g0)]);return G,rng.uniform(-9,9,(2,80)),rng.uniform(.985,1.015,(2,80))
+    g0=fill(None);g1=fill(g0)
+    if n==6 and seed in FIX:
+        a,q=FIX[seed];g0[a:a+len(q)]=[t.index(c) for c in q]
+        for k in range(80):   # 다시 푼 차례도 같은 규칙을 지키는지 본다
+            for g,lo in((g0,None),(g1,g0)):assert fit(g,k,g[k],lo),k
+    G=np.array([g0,g1]);return G,rng.uniform(-9,9,(2,80)),rng.uniform(.985,1.015,(2,80))
 def aged_marble(m):
     """바깥에 선 대리석: 낮은 반사율, 패인 주름의 때, 비 흘러내린 줄, 위를 보는 면의 먼지. 색과 세기는 X"""
     m.use_nodes=True;T=m.node_tree;T.nodes.clear();L=T.links.new;N=lambda k:T.nodes.new("ShaderNode"+k)
