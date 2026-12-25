@@ -123,18 +123,18 @@ def chunk(u0,u1,z0,z1,vx,idx):
             if q[3] is not None:th[i]=q[3]+vx*.6
         th=np.nan_to_num(th,nan=9.);dep[hot]=np.minimum(dep[hot],np.maximum(.25*th,.002));del T   # 법선이 0인 가장자리에서는 거리가 nan으로 나온다
     y=y-N1*dep[:,None];y=y*.85+.15*(M@y)
-    for _ in range(40):   # 늘어난 면을 편다
+    for _ in range(300):   # 늘어난 면을 편다
         lg=np.linalg.norm(y[e[:,0]]-y[e[:,1]],axis=1)>3.2*vx
         if not lg.any():break
         mk_=np.zeros(n);mk_[e[lg].ravel()]=1;mk_=np.clip(mk_+(M@mk_),0,1)[:,None];y=y+(M@y-y)*mk_*.6
     _,lab=sparse.csgraph.connected_components(A,directed=False);sz=np.bincount(lab);f=f[sz[lab[f[:,0]]]>max(60,.06/vx**2)]
-    cf=p0[f].mean(1);kf=(cf[:,0]>=u0)&(cf[:,0]<u1)&(cf[:,2]>=z0)&(cf[:,2]<z1);f=f[kf];us=np.zeros(n,bool);us[f]=1;mp=np.cumsum(us)-1;y=y[us];sid=sid[us];f=mp[f]
+    cf=p0[f].mean(1);kf=(cf[:,0]>=u0)&(cf[:,0]<u1)&(cf[:,2]>=z0)&(cf[:,2]<z1);f=f[kf];us=np.zeros(n,bool);us[f]=1;mp=np.cumsum(us)-1;y=y[us];sid=sid[us];q0=p0[us];f=mp[f];seam=(np.minimum(abs(q0[:,0]-u0),abs(q0[:,0]-u1))<1.6*vx)|(np.minimum(abs(q0[:,2]-z0),abs(q0[:,2]-z1))<1.6*vx)|(q0[:,1]>2.75-2.6*vx)   # 깎기 전 자리로 적는 구역 이음매(점검용)
     m=bpy.data.meshes.new(f"ruin_{idx}");m.vertices.add(len(y));m.vertices.foreach_set("co",bend(y).astype("f").ravel());m.loops.add(f.size);m.loops.foreach_set("vertex_index",f.astype("i").ravel());m.polygons.add(len(f));m.polygons.foreach_set("loop_start",np.arange(0,f.size,4).astype("i"));m.update(calc_edges=True)
-    m.attributes.new("flat","FLOAT_VECTOR","POINT").data.foreach_set("vector",y.astype("f").ravel());m.attributes.new("sid","FLOAT","POINT").data.foreach_set("value",sid);m.shade_smooth();m.materials.append(MT)
+    m.attributes.new("flat","FLOAT_VECTOR","POINT").data.foreach_set("vector",y.astype("f").ravel());m.attributes.new("sid","FLOAT","POINT").data.foreach_set("value",sid);m.attributes.new("seam","FLOAT","POINT").data.foreach_set("value",seam.astype("f"));m.shade_smooth();m.materials.append(MT)
     assert np.isfinite(y).all(),(idx,'nan 좌표');m['zone']=[float(u0),float(u1),float(z0),float(z1),float(vx)];col.objects.link(bpy.data.objects.new(m.name,m));return len(f)
 MT=bpy.data.objects[NAMES[0]].data.materials[0];tot=0;idx=0
 ZR=[(*map(float,(q+":1").split(":")[:3]),) for q in (q for q in os.environ.get("ZR","-.6:4.4:2.6,4.4:6.9:1.7,6.9:12.4,12.4:17.8,17.8:23.2,23.2:28.4,28.4:34.4").split(","))]   # 아래:위:격자 배율. 1층은 비스듬히만 보여 성기게 짠다
-NP=int(os.environ.get("PROCS","2"));PART=os.environ.get("PART");TMP=R+f"/build/_{DST}_part"
+NP=min(int(os.environ.get("PROCS","2")),len(np.arange(KB[0],KB[1],.5)));PART=os.environ.get("PART");TMP=R+f"/build/_{DST}_part"
 if PART is None and NP>1:   # 칸을 나눠 여러 프로세스로 짜고 여기서 모은다
     import subprocess
     P=[subprocess.Popen([sys.executable,"-W","ignore",os.path.abspath(__file__),*a_],env=dict(os.environ,PART=str(i))) for i in range(NP)]

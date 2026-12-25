@@ -9,11 +9,13 @@ for o in bpy.data.objects:
     if not o.name.startswith("ruin_"):continue
     m=o.data;n=len(m.vertices);p=np.empty(n*3,"f");m.attributes["flat"].data.foreach_get("vector",p);p=p.reshape(-1,3);f=np.empty(len(m.loops),"i");m.loops.foreach_get("vertex_index",f);f=f.reshape(-1,4)
     e=np.concatenate([f[:,[a,(a+1)%4]] for a in range(4)]);l=np.linalg.norm(p[e[:,0]]-p[e[:,1]],axis=1);vx=np.median(l);L=l.reshape(4,-1).max(0)
-    k=np.sort(e,1);u,c=np.unique(k[:,0].astype("i8")*n+k[:,1],return_counts=True);q=u[c==1];v=p[np.r_[q//n,q%n]];a,b=p.min(0),p.max(0);t=2.6*vx;zn=m['zone'];far=lambda x,s_:np.minimum(abs(x-s_[0]),abs(x-s_[1]))>max(3*zn[4],.12)   # 이음매는 깎이면서 몇 cm 밀린다
-    inn=(far(v[:,0],zn[:2])&far(v[:,2],zn[2:4])&(v[:,1]<2.55)).reshape(2,-1).all(0).sum()
+    k=np.sort(e,1);u,c=np.unique(k[:,0].astype("i8")*n+k[:,1],return_counts=True);q=u[c==1];v=p[np.r_[q//n,q%n]];a,b=p.min(0),p.max(0);t=2.6*vx;   # 이음매는 깎이면서 몇 cm 밀린다
+    # 열린 모서리 가운데 구역 이음매(만들 때 깎기 전 자리로 적어 둔 표시)가 아닌 것만 구멍이다
+    sm_=np.empty(n,"f");m.attributes["seam"].data.foreach_get("value",sm_);inn=((sm_[q//n]<.5)|(sm_[q%n]<.5)).sum()
     g=sparse.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n));_,lab=sparse.csgraph.connected_components(g,directed=False);sz=np.bincount(lab);w=np.unique(lab[(p[:,0]<a[0]+t)|(p[:,0]>b[0]-t)|(p[:,2]<a[2]+t)|(p[:,2]>b[2]-t)|(p[:,1]>2.6)]);sm=np.ones(len(sz),bool);sm[w]=0;sm&=sz<400
     r=dict(깨진좌표=int((~np.isfinite(p)).any(1).sum()),긴면=int((L>5*vx).sum()),열림=int(inn),조각=int(sm.sum()));tot["면"]+=len(f)
     for x in r:tot[x]+=r[x]
+    if r['긴면']:h=np.nonzero(L>5*vx)[0];print('  긴 면',(L[h]/vx).round(1)[:5],p[f[h,0]].round(2)[:5].tolist())
     if any(r.values()):print(o.name,f"격자 {vx*100:.1f} cm u {a[0]:.1f}~{b[0]:.1f} z {a[2]:.1f}~{b[2]:.1f}",r)
     lo=np.minimum(lo,a);hi=np.maximum(hi,b)
 left=0
