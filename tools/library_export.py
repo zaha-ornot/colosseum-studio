@@ -19,7 +19,7 @@ A={
 "SM_colo_cavea_section":dict(kind="건물",src="arena",cut=(26,30),parts=[("low",r"^(seats_est|baltei_est|podium_est|podium_stairs_est|vomitoria_est|cavea_core)",(-3,60))],tri=(120000,),px=4096,weak=["관중석 네 칸 너비. 가운데의 약 1.3 m 턱, 둘째 줄 출입구 자리, 돌판 나누기, 좌석 색은 추정이고, 관중석 전체가 사용자 승인 전이다","뒷면과 옆면은 열려 있다","가까이 보면 맨 아래 단 왼쪽의 흰 판, 벽의 세로 색 경계와 흰 줄이 보인다","간략판(LOD1)은 통로 벽이 찢겨 뺐다"]),
 "SM_colo_titus_baths":dict(kind="건물",src="city",parts=[("wall",r"^X_titus_(brick|butt|relief|stone)",None),("roof",r"^X_titus_(roof|stucco)",None)],tri=(120000,40000),px=4096,yaw=0,weak=["욕장 본체가 아니라 콜로세움 쪽 테라스, 계단, 회랑만 있다. 테라스 윗면은 벽돌 무늬로 덮은 빈 면이다","원경용. 100 m 안쪽에서는 쓰지 않는다. 간략판(LOD1)은 처마가 끊겨 보인다","회랑의 높이와 마감, 부벽, 벽돌을 드러낸 것은 추정"]),
 **{f"SM_colo_cippus_{c}":dict(kind="거리시설",src="city",inst=("X_cippus_est",i,"X_staple_est"),tri=(24000,6000,1500),px=2048,weak=["경계석. 구멍의 정확한 자리와 꺾쇠, 깨진 모양은 추정","원점은 지면이고 아래 8 cm는 묻히는 부분이다(높이 값에도 들어 있다)"]) for i,c in enumerate("ABC")},
-**{f"SM_colo_statue_{c}":dict(kind="소품",src="city",stat=c,ext=.02 if c=="F" else None,tri=(60000,15000,4000),px=2048,weak=["2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",*(["아레초의 미네르바를 뜬 Athena 스캔으로 만든 창 든 미네르바. 콜로세움에 이 상이 있었다는 근거는 없다. 창을 포함한 높이는 2.73 m"] if c=="B" else []),"멀리서 보는 용도. 토가 아래 치마 앞과 등의 자락은 가까이서 뜯긴 듯 어색하다" if c in"DF" else "멀리서 보는 용도"],lic="재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md") for c in"ABCDEF"},
+**{f"SM_colo_statue_{c}":dict(kind="소품",src="city",stat=c,vox=.003 if c=="F" else None,tri=(60000,15000,4000),px=2048,weak=["2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",*(["아레초의 미네르바를 뜬 Athena 스캔으로 만든 창 든 미네르바. 콜로세움에 이 상이 있었다는 근거는 없다. 창을 포함한 높이는 2.73 m"] if c=="B" else []),"멀리서 보는 용도. 토가 아래 치마 앞과 등의 자락은 가까이서 뜯긴 듯 어색하다" if c in"DF" else "멀리서 보는 용도"],lic="재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md") for c in"ABCDEF"},
 "SM_colo_statue_pedestal":dict(kind="소품",src="city",obj="X_pedestal_L2_5",tri=(116,),px=1024,weak=["조각상 받침"]),
 "SM_colo_shield_bronze":dict(kind="소품",src="city",near=("^shields",None,1.4),tri=(1584,900),px=1024,metal=1,weak=["4층의 청동 방패. 모양과 배열은 추정","한 겹이라 뒷면이 없다. 벽에 붙여 쓴다"]),
 "SM_colo_mast":dict(kind="소품",src="city",near=("^masts",None,.45),tri=(1500,400),px=1024,weak=["차양 돛대. 길이 9.4 m는 추정"]),
@@ -125,7 +125,10 @@ def bake(name):
         for q in D.objects:q.select_set(q in L)
         bpy.context.view_layer.objects.active=L[0]
         if len(L)>1:bpy.ops.object.join()
-        o=bpy.context.view_layer.objects.active;n=tris(o.data);tg=a["tri"][0]*(1 if len(P)==1 else .5)
+        o=bpy.context.view_layer.objects.active;n=0;tg=a["tri"][0]*(1 if len(P)==1 else .5)
+        if a.get("vox"):   # 겹친 옷자락을 겉면 하나로 합친다(줄일 때 안쪽 겹이 비어져 나오지 않게)
+            d=o.modifiers.new("v","REMESH");d.mode="VOXEL";d.voxel_size=a["vox"];bpy.ops.object.modifier_apply(modifier="v")
+        n=tris(o.data)
         while o.data.uv_layers:o.data.uv_layers.remove(o.data.uv_layers[0])
         if n>tg*1.02:
             d=o.modifiers.new("d","DECIMATE");d.ratio=tg/n;bpy.ops.object.modifier_apply(modifier="d")

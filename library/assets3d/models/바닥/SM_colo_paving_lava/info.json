@@ -4,18 +4,18 @@
  "lods": {
   "0": {
    "file": "models/바닥/SM_colo_paving_lava/SM_colo_paving_lava.glb",
-   "triangles": 7973
+   "triangles": 7975
   },
   "1": {
    "file": "models/바닥/SM_colo_paving_lava/SM_colo_paving_lava_LOD1.glb",
    "triangles": 2999
   }
  },
- "status": "원본 모델은 룩 테스트 14차 검수 합격(docs/reviews/review_25.md). 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
+ "status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
  "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
  "weak": [
   "용암석 포장 6 x 6 m. 가장자리가 되풀이되지 않는다",
-  "이음 폭과 닳은 정도는 추정. 검수 25가 넓은 전경에서는 무늬가 고르다고 지적"
+  "포장의 범위, 이음 폭과 닳은 정도는 추정. 검수 25가 넓은 전경에서는 무늬가 고르다고 지적"
  ],
  "source": "colosseum-studio/tools/library_export.py",
  "size_m": [
