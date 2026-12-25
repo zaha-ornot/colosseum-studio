@@ -1,0 +1,24 @@
+{
+ "name": "SM_colo_full_awning",
+ "title": "콜로세움 차양 (전체)",
+ "group": "고대 로마",
+ "tags": "콜로세움 로마 고대 유적 차양 천막 벨라리움 밧줄",
+ "kind": "건물",
+ "lods": {
+  "0": {
+   "file": "models/건물/SM_colo_full_awning/SM_colo_full_awning.glb",
+   "triangles": 82560
+  }
+ },
+ "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+ "weak": [
+  "전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+  "차양. 돛대 240개와 가운데가 열린 형태 말고는 줄과 천의 구성이 모두 학설과 추정이다"
+ ],
+ "source": "colosseum-studio/tools/scene_export.py",
+ "size_m": [
+  187.08,
+  154.88,
+  3.195
+ ]
+}
