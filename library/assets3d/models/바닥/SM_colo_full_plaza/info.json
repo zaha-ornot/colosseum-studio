@@ -1,0 +1,25 @@
+{
+ "name": "SM_colo_full_plaza",
+ "title": "콜로세움 광장 포장 (전체)",
+ "group": "고대 로마",
+ "tags": "콜로세움 로마 고대 유적 광장 바닥 포장 용암석 돌길",
+ "kind": "바닥",
+ "lods": {
+  "0": {
+   "file": "models/바닥/SM_colo_full_plaza/SM_colo_full_plaza.glb",
+   "triangles": 402500
+  }
+ },
+ "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+ "weak": [
+  "전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+  "광장의 용암석 포장. 범위와 무늬는 추정",
+  "전체뷰용이다. 면을 크게 줄였으므로 40 m 안쪽 근접에는 쓰지 않는다"
+ ],
+ "source": "colosseum-studio/tools/scene_export.py",
+ "size_m": [
+  244.57,
+  212.007,
+  0.135
+ ]
+}
