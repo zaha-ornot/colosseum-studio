@@ -249,7 +249,7 @@
 "status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
 "license": "재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md",
 "weak": [
-"2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
+"2.3 m 안팎. 콜로세움에 어떤 상이 있었는지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
 "멀리서 보는 용도"
 ],
 "source": "colosseum-studio/tools/library_export.py",
@@ -279,7 +279,7 @@
 "status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
 "license": "재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md",
 "weak": [
-"2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
+"2.3 m 안팎. 콜로세움에 어떤 상이 있었는지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
 "아레초의 미네르바를 뜬 Athena 스캔으로 만든 창 든 미네르바. 콜로세움에 이 상이 있었다는 근거는 없다. 창을 포함한 높이는 2.73 m",
 "멀리서 보는 용도"
 ],
@@ -310,7 +310,7 @@
 "status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
 "license": "재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md",
 "weak": [
-"2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
+"2.3 m 안팎. 콜로세움에 어떤 상이 있었는지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
 "멀리서 보는 용도"
 ],
 "source": "colosseum-studio/tools/library_export.py",
@@ -340,7 +340,7 @@
 "status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
 "license": "재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md",
 "weak": [
-"2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
+"2.3 m 안팎. 콜로세움에 어떤 상이 있었는지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
 "멀리서 보는 용도. 토가 아래 치마 앞과 등의 자락은 가까이서 뜯긴 듯 어색하다"
 ],
 "source": "colosseum-studio/tools/library_export.py",
@@ -370,7 +370,7 @@
 "status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
 "license": "재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md",
 "weak": [
-"2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
+"2.3 m 안팎. 콜로세움에 어떤 상이 있었는지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
 "멀리서 보는 용도"
 ],
 "source": "colosseum-studio/tools/library_export.py",
@@ -452,6 +452,33 @@
 9.4
 ]
 },
+"바닥/SM_colo_paving_lava": {
+"name": "SM_colo_paving_lava",
+"kind": "바닥",
+"lods": {
+"0": {
+"file": "models/바닥/SM_colo_paving_lava/SM_colo_paving_lava.glb",
+"triangles": 7975
+},
+"1": {
+"file": "models/바닥/SM_colo_paving_lava/SM_colo_paving_lava_LOD1.glb",
+"triangles": 2999
+}
+},
+"status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
+"license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+"weak": [
+"용암석 포장 6 x 6 m. 가장자리가 되풀이되지 않는다",
+"잘린 옆면은 돌 속이 비어 검게 보인다. 가장자리를 묻는다. 가장 넓은 틈의 안쪽 테두리에 갈색 띠가 있다",
+"포장의 범위, 이음 폭과 닳은 정도는 추정. 검수 25가 넓은 전경에서는 무늬가 고르다고 지적"
+],
+"source": "colosseum-studio/tools/library_export.py",
+"size_m": [
+6.0,
+6.0,
+0.132
+]
+},
 "바닥/SM_colo_paving_travertine": {
 "name": "SM_colo_paving_travertine",
 "kind": "바닥",
@@ -470,7 +497,7 @@
 "weak": [
 "외벽 앞 트래버틴 포장 두 칸 너비. 닳은 자국은 추정",
 "잘린 옆면은 톱니처럼 비고 검게 보인다. 가장자리를 묻는다",
-"이음 일부가 실처럼 뚫려 있으니 밑에 바닥을 깐다"
+"이음 일부가 실처럼 뚫려 있으니 밑에 바닥을 깐다. 간략판(LOD1)은 이음 한 곳이 검게 벌어진다"
 ],
 "source": "colosseum-studio/tools/library_export.py",
 "size_m": [
@@ -536,6 +563,9 @@
 "models/건물/SM_colo_titus_baths/SM_colo_titus_baths.glb",
 "models/건물/SM_colo_titus_baths/SM_colo_titus_baths_LOD1.glb",
 "models/건물/SM_colo_titus_baths/info.json",
+"models/바닥/SM_colo_paving_lava/SM_colo_paving_lava.glb",
+"models/바닥/SM_colo_paving_lava/SM_colo_paving_lava_LOD1.glb",
+"models/바닥/SM_colo_paving_lava/info.json",
 "models/바닥/SM_colo_paving_travertine/SM_colo_paving_travertine.glb",
 "models/바닥/SM_colo_paving_travertine/SM_colo_paving_travertine_LOD1.glb",
 "models/바닥/SM_colo_paving_travertine/info.json",
@@ -586,6 +616,8 @@
 "textures/T_colo_cippus_C_N.jpg",
 "textures/T_colo_mast_BC.jpg",
 "textures/T_colo_mast_N.jpg",
+"textures/T_colo_paving_lava_BC.jpg",
+"textures/T_colo_paving_lava_N.jpg",
 "textures/T_colo_paving_travertine_BC.jpg",
 "textures/T_colo_paving_travertine_N.jpg",
 "textures/T_colo_sand_BC.jpg",

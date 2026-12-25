@@ -15,6 +15,7 @@
  "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
  "weak": [
   "용암석 포장 6 x 6 m. 가장자리가 되풀이되지 않는다",
+  "잘린 옆면은 돌 속이 비어 검게 보인다. 가장자리를 묻는다. 가장 넓은 틈의 안쪽 테두리에 갈색 띠가 있다",
   "포장의 범위, 이음 폭과 닳은 정도는 추정. 검수 25가 넓은 전경에서는 무늬가 고르다고 지적"
  ],
  "source": "colosseum-studio/tools/library_export.py",
