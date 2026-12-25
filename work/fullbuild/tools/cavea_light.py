@@ -37,7 +37,7 @@ def light(Base,G):
                     e=(np.abs(sec[:-1,0]+o[0])<1e-6)&(np.abs(sec[1:,0]+o[0])<1e-6)&(np.abs(np.minimum(sec[:-1,1],sec[1:,1])-o[1])<.05)&(np.abs(np.maximum(sec[:-1,1],sec[1:,1])-o[2])<.05);keep&=~e
                 s.skip+=(~keep).sum()
             i=np.concatenate([i[keep]+s.n+q*n for q in range(r-1)]);s.face(np.c_[i,i+n,i+n+1,i+1].tolist(),m)
-            if cap and (zc is None or wear is not None):s.face([(s.n+np.arange(n)).tolist(),(s.n+(r-1)*n+np.arange(n)[::-1]).tolist()],m)
+            if cap:s.face([(s.n+np.arange(n)).tolist(),(s.n+(r-1)*n+np.arange(n)[::-1]).tolist()],m)
             s.n+=r*n
         def block(s,a,b,P,d):
             P=np.array([p for p,q in zip(P,P[1:]+P[:1]) if abs(p[0]-q[0])+abs(p[1]-q[1])>1e-4]);n=len(P)

@@ -177,6 +177,7 @@ for m in bpy.data.materials:
         f=N(T,"MapRange",interpolation_type="SMOOTHSTEP");f.inputs[1].default_value=.44;f.inputs[2].default_value=.62;T.links.new(z.outputs["Fac"],f.inputs[0]);o_=b.inputs["Base Color"].links[0].from_socket;T.links.new(mix(T,"MIX",math_(T,"MULTIPLY",f.outputs[0],.75),o_,(.10,.15,.12,1)),b.inputs["Base Color"]);T.links.new(math_(T,"MULTIPLY_ADD",f.outputs[0],-.8,1.),b.inputs["Metallic"]);T.links.new(math_(T,"MULTIPLY_ADD",f.outputs[0],.35,.40),b.inputs["Roughness"])
     elif k=="wood":wood(m)
     elif k=="stucco":plaster(m)
+    elif k.startswith(("port","ligneis","roof")) and m.node_tree and "Principled BSDF" in m.node_tree.nodes:simple(m,tuple(m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value)[:3],.9,var=.13)   # 전경 모델의 상부 열주와 지붕: 돌과 판자마다 색이 달라 얼룩을 약하게
     else:simple(m,tuple(m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value)[:3] if m.node_tree and "Principled BSDF" in m.node_tree.nodes else (.5,.45,.36),.9)
 def sills():
     """안쪽 기둥 줄의 문턱: 비례 모형에서 온 2 cm 턱이 회벽 재질이라 흰 판으로 보였다. 윗면을 바닥 돌로 하고 바닥에 맞춰 낮춘다"""

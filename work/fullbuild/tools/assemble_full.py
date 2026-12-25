@@ -1,5 +1,5 @@
 """전체뷰용 조립(보고용 준비본): python3 tools/assemble_full.py -> build/full_lod1.blend
-외벽 80칸 간략판(work/fullbuild/build/<SECT>_s*_lod1.blend, 기본 fb14) + 관중석은 룩 테스트 관중석의 가벼운 판(cavea_light.py) + 나머지 안쪽은 비례 모형. 검수 대상이 아니다.
+외벽 80칸 간략판(work/fullbuild/build/<SECT>_s*_lod1.blend, 기본 fb14) + 관중석은 룩 테스트 관중석의 가벼운 판(cavea_light.py) + 상부 열주, 지붕, 목조 좌석(portico.py) + 나머지 안쪽은 비례 모형. 검수 대상이 아니다.
 fb_s*_lod1.blend는 work/fullbuild/tools/fb_all.sh로 다시 만든다. 렌더는 render_looktest.py에 BLEND=full_lod1"""
 import bpy,glob,json,math,os,sys,numpy as np
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,R+"/tools");import cavea;from plan_curve import ring
@@ -53,13 +53,7 @@ def sills():
         if not me.attributes.get("flat"):me.attributes.new("flat","FLOAT_VECTOR","POINT").data.foreach_set("vector",z.ravel())
         me.update()
     print("문턱 면",n)
-def portico():
-    """상부 열주: 치수표의 재질은 치폴리노와 화강암(A). 기둥마다 섞는다. 섞는 비율과 자리, 색값은 X. 예전의 한 가지 초록은 그늘에서 푸르게 떴다"""
-    o=bpy.data.objects["portico_columns"];me=o.data;me.materials.clear();C=(("cipoa",(.455,.465,.385)),("cipob",(.49,.475,.395)),("granite",(.40,.375,.335)))
-    for n,c in C:
-        m=bpy.data.materials.new(n);m.use_nodes=True;m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value=(*c,1);me.materials.append(m)
-    n=V["portico_n"];q=len(me.polygons)//n;assert q*n==len(me.polygons);me.polygons.foreach_set("material_index",np.repeat(np.random.default_rng(5).choice(3,n,p=(.38,.27,.35)),q).astype("i"));me.update()
-velarium();import cavea_light;cavea_light.build(R);portico()
+velarium();import cavea_light;cavea_light.build(R);import portico;portico.build(R)
 DROP=("facade_L","entab_","half_columns","pedestals","L4_","shields","corbels","masts","stylobate","pavement","X_","cippi","ground","statue_placeholders","tribunes_estimate","parapets")
 for o in list(bpy.data.objects):
     if o.name.startswith(DROP):bpy.data.objects.remove(o)
@@ -83,7 +77,7 @@ for o in bpy.data.objects:
     elif o.name.startswith(("wall2_L1","wall3")):   # 바닥을 내린 만큼 벽 밑이 떠서 하늘이 비치지 않게 늘인다
         for v in o.data.vertices:
             if abs(v.co.z)<.001:v.co.z=-.06
-sills()
+sills();import corridor_inner;corridor_inner.build(R)   # 구간 파일의 trav_floor, trav가 들어온 뒤
 base['marble'].use_nodes=True;base['marble'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.40,.355,.285,1)   # 전경에서 안쪽이 하얗게 뜨지 않게
 bpy.ops.outliner.orphans_purge(do_recursive=True)
 bpy.ops.wm.save_as_mainfile(filepath=R+"/build/full_lod1.blend",compress=True)

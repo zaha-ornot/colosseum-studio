@@ -1,0 +1,215 @@
+"""합격한 모델을 공용 3D 라이브러리(D:/assets3d) 형식으로 바꾼다. 형식은 city-studio 저장소의 tools/asset_library.py와 같다.
+  1) python tools/library_export.py scenes            렌더 직전의 두 장면을 build/lib/src_*.blend로 저장
+  2) python tools/library_export.py bake <이름>       그 모델을 떼어 가벼운 단계(LOD)를 만들고 재질을 그림으로 굽는다 -> library/assets3d/
+  3) python tools/library_export.py list              sources/colosseum-studio.json 을 만든다
+  4) python tools/library_install.py D:/assets3d      (PC에서) 라이브러리에 넣는다
+블렌더 계산식 재질은 GLB에 담기지 않으므로 색, 요철, (금속만) 거칠기를 그림으로 굽는다. 장면 안의 제자리에서 구워 무늬가 룩 테스트와 같다."""
+import json,math,os,re,struct,sys
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));ME="colosseum-studio";LIB=R+"/library/assets3d";SRC=os.environ.get("LIBSRC",R+"/build/lib")
+FAC=r"^(wall_L\d|mould_L|entab_L|dado_L|parapet_L|columns_L|capitals_L|capital_L|pilasters_L4|top_wall|corridor_out)"
+CC="자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움"
+EST="치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
+# 이름: 종류, 장면, 고르기, 삼각형 수(단계별), 그림 크기, 약점
+A={
+"SM_colo_facade_2bay":dict(kind="건물",src="city",cut=(5,7),parts=[("low",FAC,(-1,22.4)),("up",FAC+r"|^shields|^masts",(22.4,60))],tri=(150000,40000,10000),px=4096,weak=["외벽 5, 6번 칸. 타원의 이 자리 곡률이라 다른 자리에 이으면 조금 어긋난다","벽과 바깥 회랑의 기둥 줄까지만 있고 회랑 안벽, 볼트, 바닥은 없다","난간벽 1.0 m, 돛대 9.4 m, 청동 방패의 모양과 배열은 추정"]),
+"SM_colo_capital_corinthian":dict(kind="건물",src="city",obj="capital_L3_10",tri=(60000,15000,4000),px=2048,weak=["3층 반기둥용. 벽에 붙는 뒤쪽은 비어 있다"]),
+"SM_colo_capital_pilaster":dict(kind="건물",src="city",obj="capital_L4_10",tri=(60000,15000,4000),px=2048,weak=["4층 벽기둥용. 벽에 붙는 뒤쪽은 비어 있다"]),
+"SM_colo_capital_ionic":dict(kind="건물",src="city",near=("^capitals_L2",6,1.1),tri=(30000,8000,2000),px=2048,weak=["2층 반기둥용. 벽에 붙는 뒤쪽은 비어 있다"]),
+"SM_colo_cavea_section":dict(kind="건물",src="arena",cut=(26,30),parts=[("low",r"^(seats_est|baltei_est|podium_est|podium_stairs_est|vomitoria_est|cavea_core)",(-3,60))],tri=(120000,45000),px=4096,weak=["관중석 네 칸 너비. 가운데의 약 1.3 m 턱, 둘째 줄 출입구 자리, 돌판 나누기, 좌석 색은 추정","뒷면은 없다"]),
+"SM_colo_titus_baths":dict(kind="건물",src="city",parts=[("wall",r"^X_titus_(brick|butt|relief|stone)",None),("roof",r"^X_titus_(roof|stucco)",None)],tri=(120000,40000,10000),px=4096,yaw=0,weak=["원경용. 100 m 안쪽에서는 쓰지 않는다","회랑의 높이와 마감, 부벽, 벽돌을 드러낸 것은 추정"]),
+**{f"SM_colo_cippus_{c}":dict(kind="거리시설",src="city",inst=("X_cippus_est",i,"X_staple_est"),tri=(24000,6000,1500),px=2048,weak=["경계석. 구멍의 정확한 자리와 꺾쇠, 깨진 모양은 추정"]) for i,c in enumerate("ABC")},
+**{f"SM_colo_statue_{c}":dict(kind="소품",src="city",stat=c,tri=(60000,15000,4000),px=2048,weak=["2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정","멀리서 보는 용도. 토가 아래 치마 앞과 등의 자락은 가까이서 어색하다" if c in"DF" else "멀리서 보는 용도"],lic="CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md") for c in"ABCDEF"},
+"SM_colo_statue_pedestal":dict(kind="소품",src="city",obj="X_pedestal_L2_5",tri=(116,),px=1024,weak=["조각상 받침"]),
+"SM_colo_shield_bronze":dict(kind="소품",src="city",near=("^shields",None,1.4),tri=(1584,900),px=1024,metal=1,weak=["4층의 청동 방패. 모양과 배열은 추정"]),
+"SM_colo_mast":dict(kind="소품",src="city",near=("^masts",None,.45),tri=(1500,400),px=1024,weak=["차양 돛대. 길이 9.4 m는 추정"]),
+"SM_colo_paving_lava":dict(kind="바닥",src="city",patch=(r"^X_selce_est",(0,-1),6.),tri=(7973,3000),px=4096,weak=["용암석 포장 6 x 6 m. 가장자리가 되풀이되지 않는다","이음 폭과 닳은 정도는 추정. 검수 25가 넓은 전경에서는 무늬가 고르다고 지적"]),
+"SM_colo_paving_travertine":dict(kind="바닥",src="city",pave=(5,7),tri=(40000,10000),px=4096,weak=["외벽 앞 트래버틴 포장 두 칸 너비. 닳은 자국은 추정"]),
+"SM_colo_sand":dict(kind="바닥",src="arena",patch=(r"^sand$",(-23.6,-3.),10.),tri=(60000,15000),px=4096,weak=["아레나 모래 10 x 10 m. 길, 발자국, 갈퀴 자국은 연출","가장자리가 되풀이되지 않는다"]),
+}
+WAIT=["80칸 전체 외벽과 새 전경 모델(fb14, full_lod1): 검수 전","팔라티노와 첼리오 옹벽: 독립 검수 기록 없음","거상과 메타 수단스: 검수가 치수 수정을 요구함","주거지, 상부 열주, 안쪽 회랑: 만드는 중","유적판 외벽: 사진 비교용"]
+
+def scenes():
+    import subprocess
+    os.makedirs(SRC,exist_ok=True);P=[]
+    for f,o,a,e in(("render_looktest.py","city",["hero","800","8"],dict(AGE="1.35",CITY="1",STAT="2,17")),("build_arena.py","arena",["800","8","pod"],dict(NSAND="1800"))):
+        s=f"""import sys,os
+sys.argv=[{f!r}]+{a!r};f={R+'/tools/'+f!r};sys.path.insert(0,os.path.dirname(f));s=open(f,encoding='utf-8').read();i=s.index('bpy.ops.render.render(write_still=True)')
+exec(compile(s[:i].removesuffix('if mixf<=0:')+{f"bpy.ops.wm.save_as_mainfile(filepath={SRC+'/src_'+o+'.blend'!r})"!r},f,'exec'),dict(__name__='__main__',__file__=f))"""
+        P.append(subprocess.Popen([sys.executable,"-W","ignore","-c",s],env={**os.environ,**e},cwd=R))
+    if any([p.wait() for p in P]):raise SystemExit("장면 저장 실패")
+
+def bake(name):
+    import bpy,bmesh,time,numpy as np
+    from mathutils import Matrix,Vector
+    sys.path.insert(0,R+"/tools");import cavea
+    a=A[name];T0=time.time();say=lambda *x:print(f"[{time.time()-T0:5.0f}s]",name,*x,flush=True)
+    bpy.ops.wm.open_mainfile(filepath=f"{SRC}/src_{a['src']}.blend");sc=bpy.context.scene;D=bpy.data
+    V={i["id"]:i["value"] for i in json.load(open(R+"/reference/dimensions.json",encoding="utf-8"))["items"]};AO,BO=V["outer_major"]/2,V["outer_minor"]/2
+    t=np.linspace(0,2*np.pi,40001);s=np.r_[0,np.cumsum(np.hypot(np.diff(AO*np.cos(t)),np.diff(BO*np.sin(t))))];PER=s[-1];ed=cavea.bay_edges(V,PER);ed=np.asarray(ed)
+    def at(u):x=float(np.interp(u%PER,s,t));p=Vector((AO*math.cos(x),BO*math.sin(x),0));q=Vector((-AO*math.sin(x),BO*math.cos(x),0)).normalized();return p,q,Vector((q.y,-q.x,0))   # 점, 둘레 방향, 바깥 법선
+    M=[o for o in D.objects if o.type=="MESH" and not o.hide_render]
+    def bb(o):c=np.array([o.matrix_world@Vector(b) for b in o.bound_box]);return c.min(0),c.max(0)
+    def solid(o,planes=(),name=None):
+        """장면 좌표로 굳힌 사본. planes: (점, 법선) 바깥쪽을 잘라 낸다"""
+        me=o.data.copy();me.transform(o.matrix_world)
+        if planes:
+            b=bmesh.new();b.from_mesh(me)
+            for p,n in planes:bmesh.ops.bisect_plane(b,geom=b.verts[:]+b.edges[:]+b.faces[:],plane_co=p,plane_no=n,clear_outer=True,dist=1e-6)
+            b.to_mesh(me);b.free()
+        q=D.objects.new("hi_"+o.name,me);sc.collection.objects.link(q);return q
+    def pickcut(rx,zr,planes):
+        out=[]
+        for o in M:
+            if not re.match(rx,o.name):continue
+            lo,hi=bb(o)
+            if zr and not zr[0]<=(lo[2]+hi[2])/2<zr[1]:continue
+            c=[Vector((x,y,z)) for x in(lo[0],hi[0]) for y in(lo[1],hi[1]) for z in(lo[2],hi[2])];dd=[[(v-p).dot(n) for v in c] for p,n in planes]
+            if any(min(d)>0 for d in dd):continue
+            q=solid(o,planes if any(max(d)>0 for d in dd) else ())
+            if len(q.data.polygons):out.append(q)
+        return out
+    yaw=Matrix.Identity(4);org=None;P=[]
+    face=lambda n:Matrix.Rotation(-math.pi/2-math.atan2(n.y,n.x),4,"Z")      # 바깥을 -y로
+    if "cut" in a or "pave" in a:
+        k0,k1=a.get("cut") or a["pave"];off=1.15 if a["src"]=="city" else 0.;p0,q0,_=at(ed[k0]-off);p1,q1,_=at(ed[k1]-off);pl=[(p0,-q0),(p1,q1)];pm,qm,nm=at((ed[k0]+ed[k1])/2-off);pl0=[(pm,-nm)] if 0 else []
+        far=[(Vector((0,0,0)),-nm)];yaw=face(nm if a["src"]=="city" else -nm)       # 관중석은 아레나 쪽이 앞
+        P=[(x,pickcut(rx,zr,pl+far)) for x,rx,zr in(a.get("parts") or [("",r"^pavement$",None)])]
+    elif "parts" in a:P=[(x,pickcut(rx,zr,[])) for x,rx,zr in a["parts"]]
+    elif "obj" in a:
+        o=D.objects[a["obj"]];lo,hi=bb(o);c=(lo+hi)/2;n=Vector((c[0]/AO**2,c[1]/BO**2,0));yaw=face(n);P=[("",[solid(o)])]
+    elif "stat" in a:
+        L=[o for o in M if re.match(f"X_statue_{a['stat']}_L",o.name)];o=max(L,key=lambda o:len(o.data.polygons));hm=D.meshes.get(f"statue_{a['stat']}") or o.data
+        if len(o.data.polygons)<2e5:   # 장면에 먼 상만 있으면 원본 고해상을 같은 자리에 놓는다
+            mt=o.data.materials[0]
+            with D.libraries.load(R+"/build/statues_cc0.blend") as(x,y):y.meshes=[m for m in x.meshes if m==f"statue_{a['stat']}"] or [x_ for x_ in x.objects if 0];y.objects=[q for q in x.objects if q==f"statue_{a['stat']}"]
+            hm=y.objects[0].data;hm.materials.clear();hm.materials.append(mt)
+        q=o.copy();q.data=hm;sc.collection.objects.link(q);q.name="hi_"+o.name;P=[("",[q])];yaw=o.matrix_world.inverted();org=Vector((0,0,0));o.hide_render=True
+        for o in L:o.hide_render=True
+    elif "inst" in a:
+        rx,i,st=a["inst"];S=[o for o in M if o.name.split(".")[0]==rx];ks=sorted({o.data.name for o in S});o=next(o for o in S if o.data.name==ks[(1,5,9)[i]]);near=[q for q in M if q.name.split(".")[0]==st and (q.matrix_world.translation-o.matrix_world.translation).length<.05]
+        H=[]
+        for x in[o]+near:q=x.copy();sc.collection.objects.link(q);q.name="hi_"+x.name;x.hide_render=True;H.append(q)
+        P=[("",H)];yaw=Matrix.Rotation(math.pi,4,"Z")@o.matrix_world.inverted();org=Vector((0,0,0))
+    elif "near" in a:   # 한 물체로 합쳐진 것에서 한 개만: 연결된 덩어리 가운데 고른 자리 둘레 r m 안의 것
+        rx,k,r=a["near"];o=next(o for o in M if re.match(rx,o.name));f=np.empty(len(o.data.vertices)*3,"f");o.data.attributes["flat"].data.foreach_get("vector",f);f=f.reshape(-1,3)
+        if k is None:
+            u0=(ed[8]+ed[9])/2;w=f[abs(f[:,0]-u0)<ed[9]-ed[8]];u=float(w[np.argmin(abs(w[:,0]-u0)),0]);
+            for _ in range(12):u=float(w[abs(w[:,0]-u)<r][:,0].mean())
+        else:u=float(ed[k])
+        keep=set(np.where(abs(f[:,0]-u)<r)[0].tolist());q=solid(o);b=bmesh.new();b.from_mesh(q.data);bmesh.ops.delete(b,geom=[v for v in b.verts if v.index not in keep],context="VERTS");b.to_mesh(q.data);b.free();P=[("",[q])];yaw=face(at(u)[2])
+    elif "patch" in a:
+        rx,c,w=a["patch"];o=next(o for o in M if re.match(rx,o.name))
+        if c[0]==0:c=(0,-(BO+2.15+V["pavement"]+4.3))
+        c=Vector((*c,0));P=[("",[solid(o,[(c+Vector(n)*w/2,Vector(n)) for n in((1,0,0),(-1,0,0),(0,1,0),(0,-1,0))])])]
+    for x,H in P:say("부분",x,len(H),"개",sum(len(o.data.polygons) for o in H),"면")
+    assert all(H for _,H in P)
+    # 구울 때 겹치는 원본과 먼 것은 치운다. 가까운 이웃은 때(AO) 계산에 남긴다
+    HI={o.name for _,H in P for o in H};box=[bb(o) for _,H in P for o in H];lo=np.min([b[0] for b in box],0)-2.5;hi=np.max([b[1] for b in box],0)+2.5;GO=[]
+    for o in list(D.objects):
+        if o.name in HI or o.type!="MESH":continue
+        l,h=bb(o);base=("cut" in a or "pave" in a or "patch" in a or "near" in a or "obj" in a or "parts" in a)
+        rxs=[p[1] for p in a.get("parts",[])]+[a[k][0] for k in("near","patch") if k in a]+(["^"+a["obj"]+"$"] if "obj" in a else [])+(["^pavement$"] if "pave" in a else [])
+        if o.hide_render or "obj" in a or "near" in a or (h<lo).any() or (l>hi).any() or re.search("veg",o.name) or (base and any(re.match(r,o.name) for r in rxs)):GO.append(o)
+    D.batch_remove(GO);D.batch_remove([m for m in D.meshes if not m.users]);say("정리",len(GO))
+    sc.render.engine="CYCLES";cy=sc.cycles;cy.device="CPU";cy.samples=int(os.environ.get("SPP","6"));cy.use_adaptive_sampling=False;cy.use_denoising=False
+    allc=np.concatenate([np.array([o.matrix_world@Vector(b) for b in o.bound_box]) for _,H in P for o in H])
+    LO=[];w=1/sum(max(1,sum(len(o.data.polygons) for o in H)) for _,H in P)
+    def tris(me):me.calc_loop_triangles();return len(me.loop_triangles)
+    for x,H in P:
+        bpy.ops.object.select_all(action="DESELECT") if bpy.context.object else None;L=[]
+        for o in H:m=o.data.copy();m.transform(o.matrix_world);m.materials.clear();[m.attributes.remove(z) for z in list(m.attributes) if not z.is_internal and z.name not in("position","sharp_face","sharp_edge") and not z.is_required];q=D.objects.new("lo",m);sc.collection.objects.link(q);L.append(q)
+        for q in D.objects:q.select_set(q in L)
+        bpy.context.view_layer.objects.active=L[0]
+        if len(L)>1:bpy.ops.object.join()
+        o=bpy.context.view_layer.objects.active;n=tris(o.data);tg=a["tri"][0]*(1 if len(P)==1 else .5)
+        while o.data.uv_layers:o.data.uv_layers.remove(o.data.uv_layers[0])
+        if n>tg*1.02:
+            d=o.modifiers.new("d","DECIMATE");d.ratio=tg/n;bpy.ops.object.modifier_apply(modifier="d")
+        say("줄임",x,n,"->",tris(o.data));o.data.shade_smooth();o.data.set_sharp_from_angle(angle=math.radians(35))
+        bpy.ops.object.mode_set(mode="EDIT");bpy.ops.mesh.select_all(action="SELECT");bpy.ops.uv.smart_project(angle_limit=math.radians(60),island_margin=0.0,area_weight=.2,scale_to_bounds=False);bpy.ops.uv.average_islands_scale();bpy.ops.uv.pack_islands(margin=1.5/a["px"],margin_method="ADD",rotate=True,shape_method="AABB");bpy.ops.object.mode_set(mode="OBJECT");say("펼침",x)
+        o.name=f"{name}_{x}" if x else name;LO.append((x,o,H))
+        for k in("visible_camera","visible_diffuse","visible_glossy","visible_transmission","visible_volume_scatter","visible_shadow"):setattr(o,k,False)
+    os.makedirs(LIB+"/textures",exist_ok=True);TX={}
+    def emit(kind):   # 재질의 색(또는 거칠기, 금속)을 그대로 내보내게 잇는다
+        for m in{s.material for _,_,H in LO for o in H for s in o.material_slots if s.material}:
+            T=m.node_tree;b=next(q for q in T.nodes if q.type=="BSDF_PRINCIPLED");out=next(q for q in T.nodes if q.type=="OUTPUT_MATERIAL");e=T.nodes.get("LIBE") or T.nodes.new("ShaderNodeEmission");e.name="LIBE"
+            if kind=="color":
+                i=b.inputs["Base Color"];[T.links.new(l.from_socket,e.inputs[0]) for l in i.links] or setattr(e.inputs[0],"default_value",i.default_value)
+            else:
+                c=T.nodes.new("ShaderNodeCombineColor");c.inputs[0].default_value=1
+                for k,j in(("Roughness",1),("Metallic",2)):i=b.inputs[k];[T.links.new(l.from_socket,c.inputs[j]) for l in i.links] or setattr(c.inputs[j],"default_value",i.default_value)
+                T.links.new(c.outputs[0],e.inputs[0])
+            T.links.new(e.outputs[0],out.inputs[0])
+            for l in list(out.inputs["Displacement"].links):T.links.remove(l)
+    big=float((allc.max(0)-allc.min(0)).max());ext=a.get("ext",min(.04,max(.004,big*.004)))
+    from scipy.ndimage import distance_transform_edt
+    for kind in["normal","color"]+(["orm"] if a.get("metal") else []):
+        if kind!="normal":emit(kind)
+        for x,o,H in LO:
+            px=a["px"];im=D.images.new(f"b_{x}_{kind}",px,px,alpha=True,float_buffer=False);im.generated_color=(0,0,0,0);im.colorspace_settings.name="sRGB" if kind=="color" else "Non-Color"
+            m=D.materials.new("bk");m.use_nodes=True;n=m.node_tree.nodes.new("ShaderNodeTexImage");n.image=im;m.node_tree.nodes.active=n;o.data.materials.clear();o.data.materials.append(m)
+            for _,o2,H2 in LO:   # 다른 부분은 올리지 않는다(메모리)
+                for q in[o2]+H2:q.hide_render=o2!=o
+            for q in D.objects:q.select_set(q in H or q==o)
+            bpy.context.view_layer.objects.active=o;bpy.ops.object.bake(type="NORMAL" if kind=="normal" else "EMIT",use_selected_to_active=True,cage_extrusion=ext,max_ray_distance=ext*3,margin=0,use_clear=True,normal_space="TANGENT")
+            v=np.empty(px*px*4,"f");im.pixels.foreach_get(v);v=v.reshape(px,px,4);bad=v[...,3]<.5
+            if kind=="normal":bad|=(abs(np.linalg.norm(v[...,:3]*2-1,axis=2)-1)>.25)
+            say("구움",x,kind,"빈 곳",round(float(bad.mean()),3))
+            i=distance_transform_edt(bad,return_distances=False,return_indices=True);v=v[i[0],i[1],:3]
+            from PIL import Image
+            f=f"T_{name[3:]}{'_'+x if x else ''}_{dict(color='BC',normal='N',orm='ORM')[kind]}.jpg";Image.fromarray((np.clip(v[::-1],0,1)*255+.5).astype("u1")).save(f"{LIB}/textures/{f}",quality=93 if kind=="color" else 95,subsampling=0);TX[x,kind]=f;D.images.remove(im)
+    # 라이브러리 좌표로: 앞이 -y, 바닥 가운데가 원점
+    c=np.array([yaw@Vector(v) for v in np.concatenate([np.array([o.data.vertices[i].co for i in range(0,len(o.data.vertices),max(1,len(o.data.vertices)//20000))]) for _,o,_ in LO])]);fin=(Matrix.Translation(-Vector(((c[:,0].min()+c[:,0].max())/2,(c[:,1].min()+c[:,1].max())/2,c[:,2].min()))) if org is None else Matrix.Identity(4))@yaw
+    for x,o,_ in LO:
+        o.data.transform(fin);m=D.materials.new(f"M_{name[3:]}{'_'+x if x else ''}");m.use_nodes=True;o.data.materials.clear();o.data.materials.append(m);o.data.update()
+    d=f"{LIB}/models/{a['kind']}/{name}";os.makedirs(d,exist_ok=True);lods={};N0=sum(tris(o.data) for _,o,_ in LO)
+    for l,tg in enumerate(a["tri"]):
+        Q=[]
+        for x,o,_ in LO:
+            q=o.copy();q.data=o.data.copy();sc.collection.objects.link(q)
+            if l:
+                bpy.context.view_layer.objects.active=q;z=q.modifiers.new("d","DECIMATE");z.ratio=min(1,tg/N0);bpy.ops.object.modifier_apply(modifier="d");q.data.set_sharp_from_angle(angle=math.radians(45))
+            Q.append(q)
+        for o in D.objects:o.select_set(o in Q)
+        nt=sum(tris(q.data) for q in Q);g=f"{d}/{name}{'' if l==0 else f'_LOD{l}'}.glb"
+        bpy.ops.export_scene.gltf(filepath=g,export_format="GLB",use_selection=True,export_yup=True,export_materials="EXPORT",export_image_format="NONE",export_animations=False,export_attributes=False)
+        b=open(g,"rb").read();n=struct.unpack_from("<I",b,12)[0];J=json.loads(b[20:20+n]);rest=b[20+n:];J["samplers"]=[dict(magFilter=9729,minFilter=9987)];J["images"]=[];J["textures"]=[]
+        def tex(f):J["images"].append(dict(uri="../../../textures/"+f,mimeType="image/jpeg",name=f[:-4]));J["textures"].append(dict(sampler=0,source=len(J["images"])-1));return dict(index=len(J["textures"])-1)
+        for m in J["materials"]:
+            x=next(x for x,o,_ in LO if m["name"].split(".")[0]==f"M_{name[3:]}{'_'+x if x else ''}");p=dict(baseColorTexture=tex(TX[x,"color"]),metallicFactor=0,roughnessFactor=.85)
+            if (x,"orm") in TX:p.update(metallicRoughnessTexture=tex(TX[x,"orm"]),metallicFactor=1,roughnessFactor=1)
+            m.clear();m.update(name=f"M_{name[3:]}{'_'+x if x else ''}",pbrMetallicRoughness=p,normalTexture=tex(TX[x,"normal"]),doubleSided=True)
+        j=json.dumps(J,ensure_ascii=False,separators=(",",":")).encode();j+=b" "*(-len(j)%4);open(g,"wb").write(struct.pack("<4sIIII",b"glTF",2,20+len(j)+len(rest),len(j),0x4E4F534A)+j+rest);lods[str(l)]=dict(file=os.path.relpath(g,LIB).replace("\\","/"),triangles=nt)
+        if l==0:c=np.array([v.co for q in Q for v in q.data.vertices]);size=[round(float(z),3) for z in c.max(0)-c.min(0)]
+        for q in Q:D.objects.remove(q)
+    I=dict(name=name,kind=a["kind"],lods=lods,status="원본 모델은 룩 테스트 14차 검수 합격(docs/reviews/review_25.md). "+EST,license=a.get("lic") or CC,weak=a["weak"],source=f"{ME}/tools/library_export.py",size_m=size)
+    json.dump(I,open(d+"/info.json","w",encoding="utf-8"),ensure_ascii=False,indent=1);json.dump(dict(textures=sorted(TX.values())),open(f"{SRC}/{name}.json","w"));say("완료",size,{k:v["triangles"] for k,v in lods.items()})
+
+def listing():
+    M={};F=[]
+    for n,a in A.items():
+        at=f"{a['kind']}/{n}";p=f"{LIB}/models/{at}/info.json"
+        if not os.path.exists(p):print("없음",n);continue
+        I=M[at]=json.load(open(p,encoding="utf-8"));F+=[f"models/{at}/info.json"]+[v["file"] for v in I["lods"].values()]
+        for v in I["lods"].values():b=open(f"{LIB}/{v['file']}","rb").read();J=json.loads(b[20:20+struct.unpack_from("<I",b,12)[0]]);F+=[i["uri"].removeprefix("../../../") for i in J["images"]]
+    F=sorted(set(F));miss=[f for f in F if not os.path.exists(f"{LIB}/{f}")];assert not miss,miss
+    os.makedirs(LIB+"/sources",exist_ok=True);json.dump(dict(project=ME,models=M,files=F),open(f"{LIB}/sources/{ME}.json","w",encoding="utf-8"),ensure_ascii=False,indent=0);print("모델",len(M),"파일",len(F),"MB",round(sum(os.path.getsize(f"{LIB}/{f}") for f in F)/1e6))
+def preview(names,px=384,out=None):
+    """city-studio의 미리보기와 같은 구도와 빛. 저장한 GLB를 다시 읽어 그리므로 파일이 온전한지도 확인된다"""
+    import bpy;from mathutils import Vector
+    for n in names:
+        d=f"{LIB}/models/{A[n]['kind']}/{n}";I=json.load(open(d+"/info.json",encoding="utf-8"))
+        for l in(["0"] if out is None else list(I["lods"])):
+            bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=f"{LIB}/{I['lods'][l]['file']}");S=bpy.context.scene;P=[x.matrix_world@Vector(c) for x in S.objects if x.type=="MESH" for c in x.bound_box];lo,hi=[Vector([g(p[i] for p in P) for i in range(3)]) for g in(min,max)];mid=(lo+hi)/2;r=max((hi-lo).length/2,.01)
+            assert bpy.data.images and all(i.size[0]>0 for i in bpy.data.images if i.type=="IMAGE"),n
+            w=bpy.data.worlds.new("w");S.world=w;w.use_nodes=True;b=next(q for q in w.node_tree.nodes if q.type=="BACKGROUND");b.inputs[0].default_value=(.55,.6,.66,1);b.inputs[1].default_value=.9
+            L=bpy.data.objects.new("s",bpy.data.lights.new("s","SUN"));L.data.energy=3.5;L.rotation_euler=(math.radians(50),0,math.radians(-25));S.collection.objects.link(L);c=bpy.data.objects.new("c",bpy.data.cameras.new("c"));S.collection.objects.link(c);S.camera=c;c.data.angle=math.radians(35);e=Vector((.62,-1,.5)).normalized();c.location=mid+e*r/math.sin(math.radians(17.5))*1.02;c.rotation_euler=(-e).to_track_quat("-Z","Y").to_euler();c.data.clip_start=r*.01;c.data.clip_end=r*20
+            S.render.engine="CYCLES";S.cycles.samples=24;S.cycles.use_denoising=True;S.cycles.max_bounces=3;S.view_settings.view_transform="Standard";S.render.resolution_x=S.render.resolution_y=px;S.render.image_settings.file_format="JPEG";S.render.image_settings.quality=88;S.render.filepath=d+"/preview.jpg" if out is None else f"{out}/{n}_{l}.jpg";bpy.ops.render.render(write_still=True)
+if __name__=="__main__":
+    c=sys.argv[1]
+    if c=="scenes":scenes()
+    elif c=="bake":[bake(n) for n in sys.argv[2:]]
+    elif c=="preview":preview(sys.argv[2:] or list(A))
+    elif c=="look":preview(sys.argv[3:],720,sys.argv[2])
+    elif c=="list":listing()
+    elif c=="names":print(*A)

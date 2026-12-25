@@ -104,6 +104,13 @@ python tools/render_finals.py 500 8 new_cap
 
 ## 6. 합치지 않은 작업
 
+**2026-12-25 중단:** 사용자의 지시로 멈췄다. 아래는 담당들이 만들다 만 사본이고 검수도 시험도 끝나지 않았다. 본 `tools/`에는 합치지 않았다.
+- `work/backdrop/tools/valley.py`(거상, 메타 수단스)와 `town.py`(땅과 주거지), 근거 `work/backdrop/valley.md`. 검수 26의 치수 수정(수반 13.6 m, 거상 받침 7 m)이 반영됐는지 확인해야 한다
+- `work/arena/tools/`의 `far_mats.py`, `arena_sand.py`, `assemble_full.py`(용암석 광장 바닥, 위에서 본 아레나 바닥)
+- `work/fullbuild/tools/`의 `portico.py`, `corridor_inner.py`(상부 열주, 지붕, 안쪽 회랑)
+
+공용 3D 라이브러리로 내보내는 방법은 `library/README.md`에 있다.
+
 2026-12-24에 클라우드에서 담당별로 진행 중이던 것이다. 저장소에 뒤이어 올라오지 않으면 2절의 설명대로 새로 한다.
 
 - 빛막이 면: `tools/light_block.py`로 합침. 벽을 똑바로 관통하는 광선이 정밀판 80칸에서 9,761개에서 0개로 줄었음(제작 담당 측정). 11차 렌더 가운데 `new_base`, `new_hero`, `new_front`, `new_ordini`, `new_arch2`는 빛막이가 있는 모델, 나머지는 그 직전 모델로 만들었다(차이는 빛막이와 회랑 안쪽 벽 밑동뿐). 비스듬한 빛은 검사하지 않음
