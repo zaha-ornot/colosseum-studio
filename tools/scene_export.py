@@ -18,7 +18,7 @@ P={**{f"ext{q}{'ab'[u]}":ext(q,u) for q in range(4) for u in(0,1)},
 "cavea":dict(rx=r"^(seats_est|cavea_core|vomitoria|baltei_est|podium|arena_floor)",tri=400000,px=4096),
 "inner":dict(rx=r"^(ligneis|portico|wall2|wall3|vault_|floor_|inner4|corridor|pier)",tri=200000,px=2048),
 "plaza":dict(rx=r"^X_selce_est",tri=350000,px=4096),
-"land":dict(rx=r"^X_(ground|dust|southwest_ground|oppius)_est",tri=120000,px=4096),
+"land":dict(rx=r"^X_(ground|dust|southwest_ground|oppius)_est",tri=120000,px=4096,ring=(190,9e9)),"land0":dict(rx=r"^X_(ground|dust|southwest_ground|oppius)_est",tri=120000,px=4096,ring=(0,190)),
 "near":dict(rx=r"^X_(palatine|caelian)_",tri=60000,px=2048),
 "awning":dict(rx=r"^velarium",tri=83000,px=2048)}
 def save():
@@ -63,6 +63,9 @@ def bake(part):
     tot=sum(tris(o.data) for o in L);r=a["tri"]/tot
     for o in L:
         q=o.copy();q.data=o.data.copy();sc.collection.objects.link(q);q.data.transform(o.matrix_world);q.matrix_world.identity();q.hide_render=False;n=tris(q.data)
+        if "ring" in a:   # 가까운 땅과 먼 땅을 나눠 가까운 쪽에 그림을 더 쓴다
+            import bmesh;b=bmesh.new();b.from_mesh(q.data);bmesh.ops.delete(b,geom=[f for f in b.faces if not a["ring"][0]<=f.calc_center_median().xy.length<a["ring"][1]],context="FACES");b.to_mesh(q.data);b.free();n=tris(q.data)
+            if not n:D.objects.remove(q);continue
         if "sec" in a:   # 외벽: 거의 한 평면인 면만 합치고(모양 유지) 기둥머리만 크게 줄인다. 고르게 줄이면 벽돌이 부서진다
             bpy.context.view_layer.objects.active=q;d=q.modifiers.new("p","DECIMATE");d.decimate_type="DISSOLVE";d.angle_limit=math.radians(3);bpy.ops.object.modifier_apply(modifier="p");d=q.modifiers.new("t","TRIANGULATE");bpy.ops.object.modifier_apply(modifier="t")
             k=min(1,(12000 if "capitals_L2" in o.name else 1600)/tris(q.data)) if "capital" in o.name else 1
@@ -101,7 +104,7 @@ def bake(part):
     g=f"{SRC}/full/{part}.glb";bpy.ops.export_scene.gltf(filepath=g,export_format="GLB",use_selection=True,export_yup=True,export_materials="EXPORT",export_image_format="NONE",export_animations=False,export_attributes=False)
     json.dump(dict(tx=TX,tri=tris(o.data)),open(f"{SRC}/full/{part}.json","w"));say("완료",tris(o.data),round(os.path.getsize(g)/1e6),"MB")
 # 라이브러리 모델: 구운 부분을 묶은 것, 또는 이미 있는 모델을 여러 자리에 놓은 것
-M={"SM_colo_full_exterior_A":["ext0a","ext0b","ext1a","ext1b"],"SM_colo_full_exterior_B":["ext2a","ext2b","ext3a","ext3b"],"SM_colo_full_interior":["cavea","inner"],"SM_colo_full_awning":["awning"],"SM_colo_full_plaza":["plaza"],"SM_colo_full_land":["land"],"SM_colo_full_hills":["near"]}
+M={"SM_colo_full_exterior_A":["ext0a","ext0b","ext1a","ext1b"],"SM_colo_full_exterior_B":["ext2a","ext2b","ext3a","ext3b"],"SM_colo_full_interior":["cavea","inner"],"SM_colo_full_awning":["awning"],"SM_colo_full_plaza":["plaza"],"SM_colo_full_land":["land0","land"],"SM_colo_full_hills":["near"]}
 def rdglb(p):b=open(p,"rb").read();n=struct.unpack_from("<I",b,12)[0];return json.loads(b[20:20+n]),b[28+n:28+n+struct.unpack_from("<I",b,20+n)[0]]
 def wrglb(p,J,B):
     J["buffers"]=[dict(byteLength=len(B))];j=json.dumps(J,ensure_ascii=False,separators=(",",":")).encode();j+=b" "*(-len(j)%4);B+=b"\0"*(-len(B)%4);os.makedirs(os.path.dirname(p),exist_ok=True)

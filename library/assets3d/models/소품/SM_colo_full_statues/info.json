@@ -7,7 +7,7 @@
  "lods": {
   "0": {
    "file": "models/소품/SM_colo_full_statues/SM_colo_full_statues.glb",
-   "triangles": 642096
+   "triangles": 24116
   }
  },
  "license": "재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md",
@@ -21,5 +21,6 @@
   187.019,
   154.936,
   15.733
- ]
+ ],
+ "status": "전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
 }

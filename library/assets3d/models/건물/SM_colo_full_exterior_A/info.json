@@ -1,0 +1,27 @@
+{
+ "name": "SM_colo_full_exterior_A",
+ "title": "콜로세움 전체 외벽 (앞 40칸)",
+ "group": "고대 로마",
+ "tags": "콜로세움 로마 고대 유적 외벽 전체 아치 건물",
+ "kind": "건물",
+ "lods": {
+  "0": {
+   "file": "models/건물/SM_colo_full_exterior_A/SM_colo_full_exterior_A.glb",
+   "triangles": 1284945
+  }
+ },
+ "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+ "weak": [
+  "전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+  "외벽 80칸 가운데 40칸",
+  "전체뷰용이다. 면을 크게 줄였으므로 40 m 안쪽 근접에는 쓰지 않는다",
+  "난간벽, 돛대, 방패의 모양과 배열은 추정"
+ ],
+ "source": "colosseum-studio/tools/scene_export.py",
+ "size_m": [
+  226.051,
+  110.903,
+  53.108
+ ],
+ "status": "전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
+}

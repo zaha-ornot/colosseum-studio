@@ -657,6 +657,241 @@
 "title": "아레나 모래 10 x 10 m",
 "group": "고대 로마",
 "tags": "콜로세움 로마 고대 유적 바닥 모래 흙 경기장 아레나 발자국"
+},
+"건물/SM_colo_full_exterior_A": {
+"name": "SM_colo_full_exterior_A",
+"title": "콜로세움 전체 외벽 (앞 40칸)",
+"group": "고대 로마",
+"tags": "콜로세움 로마 고대 유적 외벽 전체 아치 건물",
+"kind": "건물",
+"lods": {
+"0": {
+"file": "models/건물/SM_colo_full_exterior_A/SM_colo_full_exterior_A.glb",
+"triangles": 1284945
+}
+},
+"license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+"weak": [
+"전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+"외벽 80칸 가운데 40칸",
+"전체뷰용이다. 면을 크게 줄였으므로 40 m 안쪽 근접에는 쓰지 않는다",
+"난간벽, 돛대, 방패의 모양과 배열은 추정"
+],
+"source": "colosseum-studio/tools/scene_export.py",
+"size_m": [
+226.051,
+110.903,
+53.108
+],
+"status": "전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
+},
+"건물/SM_colo_full_exterior_B": {
+"name": "SM_colo_full_exterior_B",
+"title": "콜로세움 전체 외벽 (뒤 40칸)",
+"group": "고대 로마",
+"tags": "콜로세움 로마 고대 유적 외벽 전체 아치 건물",
+"kind": "건물",
+"lods": {
+"0": {
+"file": "models/건물/SM_colo_full_exterior_B/SM_colo_full_exterior_B.glb",
+"triangles": 1287765
+}
+},
+"license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+"weak": [
+"전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+"외벽 80칸 가운데 나머지 40칸",
+"전체뷰용이다. 면을 크게 줄였으므로 40 m 안쪽 근접에는 쓰지 않는다",
+"난간벽, 돛대, 방패의 모양과 배열은 추정"
+],
+"source": "colosseum-studio/tools/scene_export.py",
+"size_m": [
+226.104,
+110.655,
+53.107
+],
+"status": "전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
+},
+"건물/SM_colo_full_interior": {
+"name": "SM_colo_full_interior",
+"title": "콜로세움 전체 안쪽 (관중석과 열주)",
+"group": "고대 로마",
+"tags": "콜로세움 로마 고대 유적 관중석 객석 안쪽 아레나 모래 열주 지붕",
+"kind": "건물",
+"lods": {
+"0": {
+"file": "models/건물/SM_colo_full_interior/SM_colo_full_interior.glb",
+"triangles": 488540
+}
+},
+"license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+"weak": [
+"전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+"관중석, 상부 열주와 지붕, 안쪽 벽과 볼트, 모래 바닥",
+"전체뷰용이다. 면을 크게 줄였으므로 40 m 안쪽 근접에는 쓰지 않는다",
+"안쪽 회랑은 비례 모형이고, 상부 열주와 목조 좌석, 관중석 일부는 추정이다"
+],
+"source": "colosseum-studio/tools/scene_export.py",
+"size_m": [
+182.74,
+150.54,
+50.363
+],
+"status": "전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
+},
+"건물/SM_colo_full_awning": {
+"name": "SM_colo_full_awning",
+"title": "콜로세움 차양 (전체)",
+"group": "고대 로마",
+"tags": "콜로세움 로마 고대 유적 차양 천막 벨라리움 밧줄",
+"kind": "건물",
+"lods": {
+"0": {
+"file": "models/건물/SM_colo_full_awning/SM_colo_full_awning.glb",
+"triangles": 82560
+}
+},
+"license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+"weak": [
+"전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+"차양. 돛대 240개와 가운데가 열린 형태 말고는 줄과 천의 구성이 모두 학설과 추정이다"
+],
+"source": "colosseum-studio/tools/scene_export.py",
+"size_m": [
+187.08,
+154.88,
+3.195
+],
+"status": "전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
+},
+"건물/SM_colo_full_hills": {
+"name": "SM_colo_full_hills",
+"title": "콜로세움 주변 언덕의 건물 (원경용)",
+"group": "고대 로마",
+"tags": "콜로세움 로마 고대 유적 팔라티노 첼리오 옹벽 언덕 원경 배경",
+"kind": "건물",
+"lods": {
+"0": {
+"file": "models/건물/SM_colo_full_hills/SM_colo_full_hills.glb",
+"triangles": 60812
+}
+},
+"license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+"weak": [
+"전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+"팔라티노와 첼리오 쪽의 옹벽과 건물. 모양은 추정이고 먼 배경 전용"
+],
+"source": "colosseum-studio/tools/scene_export.py",
+"size_m": [
+588.591,
+300.547,
+35.36
+],
+"status": "전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
+},
+"바닥/SM_colo_full_plaza": {
+"name": "SM_colo_full_plaza",
+"title": "콜로세움 광장 포장 (전체)",
+"group": "고대 로마",
+"tags": "콜로세움 로마 고대 유적 광장 바닥 포장 용암석 돌길",
+"kind": "바닥",
+"lods": {
+"0": {
+"file": "models/바닥/SM_colo_full_plaza/SM_colo_full_plaza.glb",
+"triangles": 402500
+}
+},
+"license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+"weak": [
+"전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+"광장의 용암석 포장. 범위와 무늬는 추정",
+"전체뷰용이다. 면을 크게 줄였으므로 40 m 안쪽 근접에는 쓰지 않는다"
+],
+"source": "colosseum-studio/tools/scene_export.py",
+"size_m": [
+244.57,
+212.007,
+0.135
+],
+"status": "전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
+},
+"바닥/SM_colo_full_land": {
+"name": "SM_colo_full_land",
+"title": "콜로세움 주변 땅 (원경용)",
+"group": "고대 로마",
+"tags": "콜로세움 로마 고대 유적 땅 지형 언덕 들판 원경 배경",
+"kind": "바닥",
+"lods": {
+"0": {
+"file": "models/바닥/SM_colo_full_land/SM_colo_full_land.glb",
+"triangles": 138400
+}
+},
+"license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+"weak": [
+"전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+"주변 땅 약 2 km. 추정이고 먼 배경 전용. 나무와 덤불은 없다",
+"바닥 그림은 가까운 190 m 안이 1픽셀에 약 10 cm, 그 밖은 약 50 cm라 바닥을 가까이 찍으면 흐리다"
+],
+"source": "colosseum-studio/tools/scene_export.py",
+"size_m": [
+1987.8,
+1955.6,
+54.028
+],
+"status": "전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
+},
+"소품/SM_colo_full_statues": {
+"name": "SM_colo_full_statues",
+"title": "콜로세움 아치의 조각상 (전체 배치)",
+"group": "고대 로마",
+"tags": "콜로세움 로마 고대 유적 조각상 석상 대리석 동상 신상 아치 배열",
+"kind": "소품",
+"lods": {
+"0": {
+"file": "models/소품/SM_colo_full_statues/SM_colo_full_statues.glb",
+"triangles": 24116
+}
+},
+"license": "재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md",
+"weak": [
+"전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+"조각상 6종과 받침을 2, 3층 아치 자리마다 놓은 것. 어떤 상이 어디 있었는지 자료가 없어 배열은 추정",
+"가장 낮은 단계의 조각상이라 가까이서는 각져 보인다"
+],
+"source": "colosseum-studio/tools/scene_export.py",
+"size_m": [
+187.019,
+154.936,
+15.733
+],
+"status": "전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
+},
+"거리시설/SM_colo_full_cippi": {
+"name": "SM_colo_full_cippi",
+"title": "콜로세움 둘레 경계석 (186개)",
+"group": "고대 로마",
+"tags": "콜로세움 로마 고대 유적 경계석 돌기둥 말뚝 거리 둘레",
+"kind": "거리시설",
+"lods": {
+"0": {
+"file": "models/거리시설/SM_colo_full_cippi/SM_colo_full_cippi.glb",
+"triangles": 4498
+}
+},
+"license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+"weak": [
+"전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+"경계석 186개를 둘레에 놓은 것. 원본 장면의 16가지 모양을 라이브러리의 세 가지로 바꿔 놓았고, 돌 사이의 쇠막대는 뺐다",
+"전체를 두른 것은 추정"
+],
+"source": "colosseum-studio/tools/scene_export.py",
+"size_m": [
+226.675,
+194.741,
+1.914
+],
+"status": "전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
 }
 },
 "files": [
@@ -672,6 +907,8 @@
 "models/거리시설/SM_colo_cippus_C/SM_colo_cippus_C_LOD1.glb",
 "models/거리시설/SM_colo_cippus_C/SM_colo_cippus_C_LOD2.glb",
 "models/거리시설/SM_colo_cippus_C/info.json",
+"models/거리시설/SM_colo_full_cippi/SM_colo_full_cippi.glb",
+"models/거리시설/SM_colo_full_cippi/info.json",
 "models/건물/SM_colo_capital_corinthian/SM_colo_capital_corinthian.glb",
 "models/건물/SM_colo_capital_corinthian/SM_colo_capital_corinthian_LOD1.glb",
 "models/건물/SM_colo_capital_corinthian/SM_colo_capital_corinthian_LOD2.glb",
@@ -689,9 +926,23 @@
 "models/건물/SM_colo_facade_2bay/SM_colo_facade_2bay.glb",
 "models/건물/SM_colo_facade_2bay/SM_colo_facade_2bay_LOD1.glb",
 "models/건물/SM_colo_facade_2bay/info.json",
+"models/건물/SM_colo_full_awning/SM_colo_full_awning.glb",
+"models/건물/SM_colo_full_awning/info.json",
+"models/건물/SM_colo_full_exterior_A/SM_colo_full_exterior_A.glb",
+"models/건물/SM_colo_full_exterior_A/info.json",
+"models/건물/SM_colo_full_exterior_B/SM_colo_full_exterior_B.glb",
+"models/건물/SM_colo_full_exterior_B/info.json",
+"models/건물/SM_colo_full_hills/SM_colo_full_hills.glb",
+"models/건물/SM_colo_full_hills/info.json",
+"models/건물/SM_colo_full_interior/SM_colo_full_interior.glb",
+"models/건물/SM_colo_full_interior/info.json",
 "models/건물/SM_colo_titus_baths/SM_colo_titus_baths.glb",
 "models/건물/SM_colo_titus_baths/SM_colo_titus_baths_LOD1.glb",
 "models/건물/SM_colo_titus_baths/info.json",
+"models/바닥/SM_colo_full_land/SM_colo_full_land.glb",
+"models/바닥/SM_colo_full_land/info.json",
+"models/바닥/SM_colo_full_plaza/SM_colo_full_plaza.glb",
+"models/바닥/SM_colo_full_plaza/info.json",
 "models/바닥/SM_colo_paving_lava/SM_colo_paving_lava.glb",
 "models/바닥/SM_colo_paving_lava/SM_colo_paving_lava_LOD1.glb",
 "models/바닥/SM_colo_paving_lava/info.json",
@@ -701,6 +952,8 @@
 "models/바닥/SM_colo_sand/SM_colo_sand.glb",
 "models/바닥/SM_colo_sand/SM_colo_sand_LOD1.glb",
 "models/바닥/SM_colo_sand/info.json",
+"models/소품/SM_colo_full_statues/SM_colo_full_statues.glb",
+"models/소품/SM_colo_full_statues/info.json",
 "models/소품/SM_colo_mast/SM_colo_mast.glb",
 "models/소품/SM_colo_mast/SM_colo_mast_LOD1.glb",
 "models/소품/SM_colo_mast/info.json",
@@ -751,6 +1004,36 @@
 "textures/T_colo_facade_2bay_low_N.jpg",
 "textures/T_colo_facade_2bay_up_BC.jpg",
 "textures/T_colo_facade_2bay_up_N.jpg",
+"textures/T_colo_full_awning_BC.jpg",
+"textures/T_colo_full_awning_N.jpg",
+"textures/T_colo_full_cavea_BC.jpg",
+"textures/T_colo_full_cavea_N.jpg",
+"textures/T_colo_full_ext0a_BC.jpg",
+"textures/T_colo_full_ext0a_N.jpg",
+"textures/T_colo_full_ext0b_BC.jpg",
+"textures/T_colo_full_ext0b_N.jpg",
+"textures/T_colo_full_ext1a_BC.jpg",
+"textures/T_colo_full_ext1a_N.jpg",
+"textures/T_colo_full_ext1b_BC.jpg",
+"textures/T_colo_full_ext1b_N.jpg",
+"textures/T_colo_full_ext2a_BC.jpg",
+"textures/T_colo_full_ext2a_N.jpg",
+"textures/T_colo_full_ext2b_BC.jpg",
+"textures/T_colo_full_ext2b_N.jpg",
+"textures/T_colo_full_ext3a_BC.jpg",
+"textures/T_colo_full_ext3a_N.jpg",
+"textures/T_colo_full_ext3b_BC.jpg",
+"textures/T_colo_full_ext3b_N.jpg",
+"textures/T_colo_full_inner_BC.jpg",
+"textures/T_colo_full_inner_N.jpg",
+"textures/T_colo_full_land0_BC.jpg",
+"textures/T_colo_full_land0_N.jpg",
+"textures/T_colo_full_land_BC.jpg",
+"textures/T_colo_full_land_N.jpg",
+"textures/T_colo_full_near_BC.jpg",
+"textures/T_colo_full_near_N.jpg",
+"textures/T_colo_full_plaza_BC.jpg",
+"textures/T_colo_full_plaza_N.jpg",
 "textures/T_colo_mast_BC.jpg",
 "textures/T_colo_mast_N.jpg",
 "textures/T_colo_paving_lava_BC.jpg",

@@ -7,18 +7,20 @@
  "lods": {
   "0": {
    "file": "models/바닥/SM_colo_full_land/SM_colo_full_land.glb",
-   "triangles": 137997
+   "triangles": 138400
   }
  },
  "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
  "weak": [
   "전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
-  "주변 땅 약 2 km. 추정이고 먼 배경 전용. 나무와 덤불은 없다"
+  "주변 땅 약 2 km. 추정이고 먼 배경 전용. 나무와 덤불은 없다",
+  "바닥 그림은 가까운 190 m 안이 1픽셀에 약 10 cm, 그 밖은 약 50 cm라 바닥을 가까이 찍으면 흐리다"
  ],
  "source": "colosseum-studio/tools/scene_export.py",
  "size_m": [
   1987.8,
   1955.6,
-  54.031
- ]
+  54.028
+ ],
+ "status": "전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
 }
