@@ -1,0 +1,110 @@
+{
+ "title": "콜로세움 전경",
+ "tags": "콜로세움 로마 고대 경기장 전경 광장 외벽 관중석",
+ "memo": "차양을 걷은 상태. 보고서 전체뷰의 장면(본 장면은 저장소 scenes/colosseum_full.blend). 독립 검수 전이고 사용자 승인 전. 외벽 두 칸과 아레나의 합격(검수 25)은 이 전체 장면에 대한 것이 아니다. 웹용으로 면을 줄이고 재질을 그림으로 구웠으므로 가까이서는 원본을 쓴다. 나무와 덤불, 하늘과 해는 빠졌다. 주변 건물과 땅, 조각상의 배열, 관중석 일부, 차양의 줄과 천은 추정이다.",
+ "project": "colosseum-studio",
+ "camera": {
+  "pos": [
+   146,
+   1.7,
+   66
+  ],
+  "target": [
+   58,
+   21,
+   22
+  ]
+ },
+ "items": [
+  {
+   "model": "건물/SM_colo_full_exterior_A",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": 0,
+   "scale": 1
+  },
+  {
+   "model": "건물/SM_colo_full_exterior_B",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": 0,
+   "scale": 1
+  },
+  {
+   "model": "건물/SM_colo_full_interior",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": 0,
+   "scale": 1
+  },
+  {
+   "model": "소품/SM_colo_full_statues",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": 0,
+   "scale": 1
+  },
+  {
+   "model": "거리시설/SM_colo_full_cippi",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": 0,
+   "scale": 1
+  },
+  {
+   "model": "바닥/SM_colo_full_plaza",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": 0,
+   "scale": 1
+  },
+  {
+   "model": "바닥/SM_colo_full_land",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": 0,
+   "scale": 1
+  },
+  {
+   "model": "건물/SM_colo_full_hills",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": 0,
+   "scale": 1
+  },
+  {
+   "model": "건물/SM_colo_titus_baths",
+   "pos": [
+    46.9,
+    -1.44,
+    -180.93
+   ],
+   "rot": 0,
+   "scale": 1
+  }
+ ]
+}

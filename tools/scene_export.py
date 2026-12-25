@@ -2,7 +2,10 @@
   save    build/full_lod1.blend 를 fgnd 그림과 같은 설정으로 꾸며 LIBSRC/src_full.blend 로 저장
   pack    그림을 넣어 압축하고 scenes/ 아래 95 MB씩 나눠 저장(합치는 법은 scenes/README.md)
   bake 부분이름…   계산식 재질을 그림으로 굽고 GLB 저장(부분은 P)
-  look 폴더 [이름…]   저장한 GLB 확인용 그림"""
+  models [이름…]   구운 부분을 라이브러리 모델로 묶기
+  props   조각상, 받침, 경계석을 자리마다 놓은 모델
+  scenes  library/assets3d/scenes/<이름>/scene.json
+그다음 library_export.py 의 preview, look, list 를 쓴다."""
 import hashlib,json,math,os,re,struct,sys,time
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from library_export import R,LIB,SRC,CC,A,label
@@ -92,8 +95,75 @@ def bake(part):
     for q in D.objects:q.select_set(q==o)
     g=f"{SRC}/full/{part}.glb";bpy.ops.export_scene.gltf(filepath=g,export_format="GLB",use_selection=True,export_yup=True,export_materials="EXPORT",export_image_format="NONE",export_animations=False,export_attributes=False)
     json.dump(dict(tx=TX,tri=tris(o.data)),open(f"{SRC}/full/{part}.json","w"));say("완료",tris(o.data),round(os.path.getsize(g)/1e6),"MB")
+# 라이브러리 모델: 구운 부분을 묶은 것, 또는 이미 있는 모델을 여러 자리에 놓은 것
+M={"SM_colo_full_exterior_A":["ext0a","ext0b","ext1a","ext1b"],"SM_colo_full_exterior_B":["ext2a","ext2b","ext3a","ext3b"],"SM_colo_full_interior":["cavea","inner"],"SM_colo_full_awning":["awning"],"SM_colo_full_plaza":["plaza"],"SM_colo_full_land":["land"],"SM_colo_full_hills":["near"]}
+def rdglb(p):b=open(p,"rb").read();n=struct.unpack_from("<I",b,12)[0];return json.loads(b[20:20+n]),b[28+n:28+n+struct.unpack_from("<I",b,20+n)[0]]
+def wrglb(p,J,B):
+    J["buffers"]=[dict(byteLength=len(B))];j=json.dumps(J,ensure_ascii=False,separators=(",",":")).encode();j+=b" "*(-len(j)%4);B+=b"\0"*(-len(B)%4);os.makedirs(os.path.dirname(p),exist_ok=True)
+    open(p,"wb").write(struct.pack("<4sII",b"glTF",2,28+len(j)+len(B))+struct.pack("<II",len(j),0x4E4F534A)+j+struct.pack("<II",len(B),0x4E4942)+B)
+def merge(src):
+    """GLB 여럿의 메시를 한 파일에 모은다. src: [(경로, 재질 바꿀 그림 또는 None)]. 돌려주는 것: J(노드 없음), 버퍼, 파일마다 메시 번호와 원래 노드 변환"""
+    O=dict(asset=dict(version="2.0"),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],textures=[],images=[],samplers=[dict(magFilter=9729,minFilter=9987)],accessors=[],bufferViews=[]);B=b"";idx=[]
+    for p,tx in src:
+        J,b=rdglb(p);v0,a0,m0,t0,i0=len(O["bufferViews"]),len(O["accessors"]),len(O["materials"]),len(O["textures"]),len(O["images"]);B+=b"\0"*(-len(B)%4)
+        for v in J["bufferViews"]:v["byteOffset"]=v.get("byteOffset",0)+len(B);v["buffer"]=0;O["bufferViews"].append(v)
+        B+=b
+        for a in J["accessors"]:a["bufferView"]+=v0;O["accessors"].append(a)
+        if tx:
+            f=lambda n:(O["images"].append(dict(uri="../../../textures/"+n,mimeType="image/jpeg",name=n[:-4])),O["textures"].append(dict(sampler=0,source=len(O["images"])-1)),dict(index=len(O["textures"])-1))[2]
+            O["materials"].append(dict(name="M"+tx["color"][1:-7],pbrMetallicRoughness=dict(baseColorTexture=f(tx["color"]),metallicFactor=0,roughnessFactor=.85),normalTexture=f(tx["normal"]),doubleSided=True))
+        else:
+            O["images"]+=J["images"];O["textures"]+=[dict(sampler=0,source=x["source"]+i0) for x in J["textures"]]
+            for m in J["materials"]:
+                for x in(m["pbrMetallicRoughness"].get("baseColorTexture"),m["pbrMetallicRoughness"].get("metallicRoughnessTexture"),m.get("normalTexture")):
+                    if x:x["index"]+=t0
+                O["materials"].append(m)
+        assert len(J["meshes"])==1 and not any(k in J["nodes"][0] for k in("translation","rotation","scale","matrix")),p
+        for q in J["meshes"][0]["primitives"]:
+            q["material"]=q.get("material",0)+m0;q["indices"]+=a0;q["attributes"]={k:v+a0 for k,v in q["attributes"].items()}
+        O["meshes"].append(J["meshes"][0]);idx.append(len(O["meshes"])-1)
+    return O,B,idx
+def info(name,J,lo,hi):
+    a=A[name];n=lambda i:sum(J["accessors"][q["indices"]]["count"]//3 for q in J["meshes"][i]["primitives"]);tri=sum(n(x["mesh"]) for x in J["nodes"]);rel=f"models/{a['kind']}/{name}"
+    json.dump(dict(name=name,**label(name),kind=a["kind"],lods={"0":dict(file=f"{rel}/{name}.glb",triangles=tri)},license=a.get("lic") or CC,weak=a["weak"],source="colosseum-studio/tools/scene_export.py",size_m=[round(float(v),3) for v in(hi[0]-lo[0],hi[2]-lo[2],hi[1]-lo[1])]),open(f"{LIB}/{rel}/info.json","w",encoding="utf-8"),ensure_ascii=False,indent=1);print("SM",name,tri,round(os.path.getsize(f"{LIB}/{rel}/{name}.glb")/1e6,1),"MB",np_r(lo),np_r(hi))
+np_r=lambda v:[round(float(x),2) for x in v]
+def models(names):
+    import numpy as np
+    for name in names or M:
+        O,B,I=merge([(f"{SRC}/full/{p}.glb",json.load(open(f"{SRC}/full/{p}.json"))["tx"]) for p in M[name]]);O["nodes"]=[dict(name=p,mesh=i) for p,i in zip(M[name],I)];O["scenes"][0]["nodes"]=list(range(len(I)))
+        ac=[O["accessors"][q["attributes"]["POSITION"]] for m in O["meshes"] for q in m["primitives"]];wrglb(f"{LIB}/models/{A[name]['kind']}/{name}/{name}.glb",O,B);info(name,O,np.min([a["min"] for a in ac],0),np.max([a["max"] for a in ac],0))
+def props():
+    """조각상, 받침, 경계석: 라이브러리에 있는 가벼운 단계를 장면의 자리마다 놓는다(메시는 나눠 쓴다)"""
+    import bpy,numpy as np;from mathutils import Matrix,Vector
+    bpy.ops.wm.open_mainfile(filepath=FULL);D=bpy.data;C=Matrix(((1,0,0,0),(0,0,1,0),(0,-1,0,0),(0,0,0,1)));lod=lambda n,l:f"{LIB}/models/{A[n]['kind']}/{n}/{n}{f'_LOD{l}' if l else ''}.glb"
+    V={i["id"]:i["value"] for i in json.load(open(R+"/reference/dimensions.json",encoding="utf-8"))["items"]};AO,BO=V["outer_major"]/2,V["outer_minor"]/2
+    o=D.objects["X_pedestal_L2_5"];co=np.array([(o.matrix_world@v.co)[:] for v in o.data.vertices]);c=(co.min(0)+co.max(0))/2;n=(c[0]/AO**2,c[1]/BO**2);yw=Matrix.Rotation(-math.pi/2-math.atan2(n[1],n[0]),4,"Z");w=np.array([(yw@Vector(p))[:] for p in co]);fin=Matrix.Translation(-Vector(((w[:,0].min()+w[:,0].max())/2,(w[:,1].min()+w[:,1].max())/2,w[:,2].min())))@yw;P5=o.matrix_world.inverted()@fin.inverted()
+    ks=sorted({q.data.name for q in D.objects if q.name.split(".")[0]=="X_cippus_est"});W=[ks[1],ks[5],ks[9]]
+    st,ci=[],[]
+    for q in D.objects:
+        if m:=re.match(r"X_statue_([A-F])_L",q.name):st.append((q.name,"ABCDEF".index(m[1]),q.matrix_world))
+        elif q.name.startswith("X_pedestal_"):st.append((q.name,6,q.matrix_world@P5))
+        elif q.name.split(".")[0]=="X_cippus_est":ci.append((q.name,W.index(q.data.name) if q.data.name in W else ks.index(q.data.name)%3,q.matrix_world@Matrix.Rotation(math.pi,4,"Z")))
+    for name,src,L in(("SM_colo_full_statues",[lod(f"SM_colo_statue_{c}",2) for c in "ABCDEF"]+[lod("SM_colo_statue_pedestal",0)],st),("SM_colo_full_cippi",[lod(f"SM_colo_cippus_{c}",2) for c in "ABC"],ci)):
+        O,B,I=merge([(p,None) for p in src]);lo,hi=np.full(3,1e9),np.full(3,-1e9)
+        for nm,k,T in L:
+            G=C@T@C.inverted();O["nodes"].append(dict(name=nm,mesh=I[k],matrix=[G[r][c] for c in range(4) for r in range(4)]));a=O["accessors"][O["meshes"][I[k]]["primitives"][0]["attributes"]["POSITION"]]
+            for x in(0,1):
+                for y in(0,1):
+                    for z in(0,1):p=np.array((G@Vector(((a["min"],a["max"])[x][0],(a["min"],a["max"])[y][1],(a["min"],a["max"])[z][2])))[:]);lo=np.minimum(lo,p);hi=np.maximum(hi,p)
+        O["scenes"][0]["nodes"]=list(range(len(L)));wrglb(f"{LIB}/models/{A[name]['kind']}/{name}/{name}.glb",O,B);info(name,O,lo,hi);print("SM 자리",name,len(L))
+MEMO="보고서 전체뷰의 장면(본 장면은 저장소 scenes/colosseum_full.blend). 독립 검수 전이고 사용자 승인 전. 외벽 두 칸과 아레나의 합격(검수 25)은 이 전체 장면에 대한 것이 아니다. 웹용으로 면을 줄이고 재질을 그림으로 구웠으므로 가까이서는 원본을 쓴다. 나무와 덤불, 하늘과 해는 빠졌다. 주변 건물과 땅, 조각상의 배열, 관중석 일부, 차양의 줄과 천은 추정이다."
+def scenes():
+    y=lambda p:[round(p[0],2),round(p[2],2),round(-p[1],2)];sys.path.insert(0,R+"/tools")
+    full=[f"{A[n]['kind']}/{n}" for n in("SM_colo_full_exterior_A","SM_colo_full_exterior_B","SM_colo_full_interior","SM_colo_full_statues","SM_colo_full_cippi","SM_colo_full_plaza","SM_colo_full_land","SM_colo_full_hills")]
+    it=[dict(model=m,pos=[0,0,0],rot=0,scale=1) for m in full]+[dict(model="건물/SM_colo_titus_baths",pos=[46.9,-1.44,-180.93],rot=0,scale=1)]
+    for t,p,q,x,w in(("콜로세움 전경",(146,-66,1.7),(58,-22,21),[],"차양을 걷은 상태."),("콜로세움 전경 (차양)",(152.6,-133.1,56.2),(10,-9,14),[dict(model="건물/SM_colo_full_awning",pos=[0,0,0],rot=0,scale=1)],"차양을 편 상태.")):
+        d=f"{LIB}/scenes/{t}";os.makedirs(d,exist_ok=True);json.dump(dict(title=t,tags="콜로세움 로마 고대 경기장 전경 광장 외벽 관중석"+(" 차양" if x else ""),memo=f"{w} {MEMO}",project="colosseum-studio",camera=dict(pos=y(p),target=y(q)),items=it+x),open(d+"/scene.json","w",encoding="utf-8"),ensure_ascii=False,indent=1)
 if __name__=="__main__":
     c=sys.argv[1]
     if c=="save":save()
     elif c=="pack":pack()
+    elif c=="models":models(sys.argv[2:])
+    elif c=="props":props()
+    elif c=="scenes":scenes()
     elif c=="bake":[bake(p) for p in sys.argv[2:] or P]

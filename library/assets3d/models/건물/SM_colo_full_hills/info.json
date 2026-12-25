@@ -1,0 +1,24 @@
+{
+ "name": "SM_colo_full_hills",
+ "title": "콜로세움 주변 언덕의 건물 (원경용)",
+ "group": "고대 로마",
+ "tags": "콜로세움 로마 고대 유적 팔라티노 첼리오 옹벽 언덕 원경 배경",
+ "kind": "건물",
+ "lods": {
+  "0": {
+   "file": "models/건물/SM_colo_full_hills/SM_colo_full_hills.glb",
+   "triangles": 60812
+  }
+ },
+ "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+ "weak": [
+  "전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다",
+  "팔라티노와 첼리오 쪽의 옹벽과 건물. 모양은 추정이고 먼 배경 전용"
+ ],
+ "source": "colosseum-studio/tools/scene_export.py",
+ "size_m": [
+  588.591,
+  300.547,
+  35.36
+ ]
+}

@@ -46,6 +46,21 @@ NAME={
 "SM_colo_paving_travertine":("트래버틴 포장","바닥 광장 돌바닥 포장 석판 트래버틴"),
 "SM_colo_sand":("아레나 모래 10 x 10 m","바닥 모래 흙 경기장 아레나 발자국"),
 }
+# 전체 전경 장면의 부분(tools/scene_export.py). 원점이 모두 건물 가운데라 자리 (0,0,0)에 함께 놓으면 맞는다
+_F="전체 전경 장면의 한 부분. 원점이 건물 가운데라 다른 SM_colo_full 모델과 함께 (0,0,0)에 놓는다";_L="전체뷰용이다. 면을 크게 줄였으므로 40 m 안쪽 근접에는 쓰지 않는다";full=lambda k,*w,**x:dict(kind=k,tri=(1,),full=1,weak=[_F,*w],**x)
+A.update({
+"SM_colo_full_exterior_A":full("건물","외벽 80칸 가운데 40칸",_L,"난간벽, 돛대, 방패의 모양과 배열은 추정"),
+"SM_colo_full_exterior_B":full("건물","외벽 80칸 가운데 나머지 40칸",_L,"난간벽, 돛대, 방패의 모양과 배열은 추정"),
+"SM_colo_full_interior":full("건물","관중석, 상부 열주와 지붕, 안쪽 벽과 볼트, 모래 바닥",_L,"안쪽 회랑은 비례 모형이고, 상부 열주와 목조 좌석, 관중석 일부는 추정이다"),
+"SM_colo_full_awning":full("건물","차양. 돛대 240개와 가운데가 열린 형태 말고는 줄과 천의 구성이 모두 학설과 추정이다"),
+"SM_colo_full_hills":full("건물","팔라티노와 첼리오 쪽의 옹벽과 건물. 모양은 추정이고 먼 배경 전용"),
+"SM_colo_full_plaza":full("바닥","광장의 용암석 포장. 범위와 무늬는 추정",_L),
+"SM_colo_full_land":full("바닥","주변 땅 약 2 km. 추정이고 먼 배경 전용. 나무와 덤불은 없다"),
+"SM_colo_full_statues":full("소품","조각상 6종과 받침을 2, 3층 아치 자리마다 놓은 것. 어떤 상이 어디 있었는지 자료가 없어 배열은 추정","가장 낮은 단계의 조각상이라 가까이서는 각져 보인다",lic=A["SM_colo_statue_A"]["lic"]),
+"SM_colo_full_cippi":full("거리시설","경계석 186개를 둘레에 놓은 것. 원본 장면의 16가지 모양을 라이브러리의 세 가지로 바꿔 놓았고, 돌 사이의 쇠막대는 뺐다","전체를 두른 것은 추정"),
+})
+NAME.update({"SM_colo_full_exterior_A":("콜로세움 전체 외벽 (앞 40칸)","외벽 전체 아치 건물"),"SM_colo_full_exterior_B":("콜로세움 전체 외벽 (뒤 40칸)","외벽 전체 아치 건물"),"SM_colo_full_interior":("콜로세움 전체 안쪽 (관중석과 열주)","관중석 객석 안쪽 아레나 모래 열주 지붕"),"SM_colo_full_awning":("콜로세움 차양 (전체)","차양 천막 벨라리움 밧줄"),"SM_colo_full_hills":("콜로세움 주변 언덕의 건물 (원경용)","팔라티노 첼리오 옹벽 언덕 원경 배경"),"SM_colo_full_plaza":("콜로세움 광장 포장 (전체)","광장 바닥 포장 용암석 돌길"),"SM_colo_full_land":("콜로세움 주변 땅 (원경용)","땅 지형 언덕 들판 원경 배경"),"SM_colo_full_statues":("콜로세움 아치의 조각상 (전체 배치)",_S+" 아치 배열"),"SM_colo_full_cippi":("콜로세움 둘레 경계석 (186개)","경계석 돌기둥 말뚝 거리 둘레")})
+STF="전체뷰용 변환본. 독립 검수 전. 엔진에서 여는 시험은 하지 않음. "
 def label(n):t,g=NAME[n];return dict(title=t,group=GROUP,tags=f"콜로세움 로마 고대 유적 {g}")
 HOLD=set(os.environ.get("HOLD","").split(","))   # 검수 불합격이라 목록에 넣지 않는 것
 WAIT=["80칸 전체 외벽과 새 전경 모델(fb14, full_lod1): 검수 전","팔라티노와 첼리오 옹벽: 독립 검수 기록 없음","거상과 메타 수단스: 검수가 치수 수정을 요구함","주거지, 상부 열주, 안쪽 회랑: 만드는 중","유적판 외벽: 사진 비교용"]
@@ -217,7 +232,7 @@ def listing():
     for n,a in A.items():
         at=f"{a['kind']}/{n}";p=f"{LIB}/models/{at}/info.json"
         if n in HOLD or not os.path.exists(p):print("뺌" if n in HOLD else "없음",n);continue
-        I=M[at]=json.load(open(p,encoding="utf-8"));I.update(**label(n),status=ST+EST,license=a.get("lic") or CC,weak=a["weak"])
+        I=M[at]=json.load(open(p,encoding="utf-8"));I.update(**label(n),status=(STF if a.get("full") else ST)+EST,license=a.get("lic") or CC,weak=a["weak"])
         for l in[l for l in I["lods"] if int(l)>=len(a["tri"])]:os.remove(f"{LIB}/{I['lods'].pop(l)['file']}")
         for v in I["lods"].values():b=open(f"{LIB}/{v['file']}","rb").read();J=json.loads(b[20:20+struct.unpack_from("<I",b,12)[0]]);v["triangles"]=sum(J["accessors"][q["indices"]]["count"]//3 for m in J["meshes"] for q in m["primitives"])
         json.dump(I,open(p,"w",encoding="utf-8"),ensure_ascii=False,indent=1)
