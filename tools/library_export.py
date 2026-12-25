@@ -27,6 +27,26 @@ A={
 "SM_colo_paving_travertine":dict(kind="바닥",src="city",pave=(5,7),tri=(40000,10000),px=4096,weak=["외벽 앞 트래버틴 포장 두 칸 너비. 닳은 자국은 추정","잘린 옆면은 톱니처럼 비고 검게 보인다. 가장자리를 묻는다","이음 일부가 실처럼 뚫려 있으니 밑에 바닥을 깐다. 간략판(LOD1)은 이음 한 곳이 검게 벌어진다"]),
 "SM_colo_sand":dict(kind="바닥",src="arena",patch=(r"^sand$",(-23.6,-3.),10.),tri=(60000,15000),px=4096,weak=["아레나 모래 10 x 10 m. 길, 발자국, 갈퀴 자국은 연출","가장자리가 되풀이되지 않는다"]),
 }
+# 공용 라이브러리 대시보드에 보이는 한글 이름과 검색어(형식: D:/assets3d/README.md 의 "대시보드")
+GROUP="고대 로마";_S="조각상 석상 대리석 동상 신상"
+NAME={
+"SM_colo_facade_2bay":("콜로세움 외벽 두 칸","외벽 아치 벽 기둥 트래버틴"),
+"SM_colo_capital_corinthian":("코린트식 기둥머리 (반기둥용)","주두 기둥 코린트 아칸서스 장식"),
+"SM_colo_capital_pilaster":("코린트식 기둥머리 (벽기둥용)","주두 기둥 벽기둥 코린트 장식"),
+"SM_colo_capital_ionic":("이오니아식 기둥머리","주두 기둥 이오니아 소용돌이 장식"),
+"SM_colo_cavea_section":("콜로세움 관중석 구간","관중석 객석 좌석 계단 출입구 경기장"),
+"SM_colo_titus_baths":("티투스 욕장 테라스와 회랑 (원경용)","욕장 목욕탕 회랑 테라스 계단 벽돌 원경 배경"),
+"SM_colo_cippus_A":("경계석 A","경계석 돌기둥 말뚝 꺾쇠 거리"),"SM_colo_cippus_B":("경계석 B","경계석 돌기둥 말뚝 꺾쇠 거리"),"SM_colo_cippus_C":("경계석 C (깨진 것)","경계석 돌기둥 말뚝 꺾쇠 깨진 거리"),
+"SM_colo_statue_A":("로마 조각상 A (허리에 손을 얹은 여인)",_S+" 여자 여인"),"SM_colo_statue_B":("로마 조각상 B (창 든 미네르바)",_S+" 여신 미네르바 아테나 창 투구"),"SM_colo_statue_C":("로마 조각상 C (베일 쓴 여인)",_S+" 여자 여인 베일"),
+"SM_colo_statue_D":("로마 조각상 D (토가 입은 남자)",_S+" 남자 토가"),"SM_colo_statue_E":("로마 조각상 E (망토 두른 남자)",_S+" 남자 망토"),"SM_colo_statue_F":("로마 조각상 F (베일 쓰고 접시 든 남자)",_S+" 남자 토가 베일 제사 접시"),
+"SM_colo_statue_pedestal":("조각상 받침대","받침 받침대 좌대 대좌 돌"),
+"SM_colo_shield_bronze":("청동 방패 (벽 장식)","방패 청동 금속 녹 장식"),
+"SM_colo_mast":("차양 돛대","돛대 기둥 나무 장대 차양 벨라리움"),
+"SM_colo_paving_lava":("용암석 포장 6 x 6 m","바닥 길 도로 돌길 포장 현무암 용암석"),
+"SM_colo_paving_travertine":("트래버틴 포장","바닥 광장 돌바닥 포장 석판 트래버틴"),
+"SM_colo_sand":("아레나 모래 10 x 10 m","바닥 모래 흙 경기장 아레나 발자국"),
+}
+def label(n):t,g=NAME[n];return dict(title=t,group=GROUP,tags=f"콜로세움 로마 고대 유적 {g}")
 HOLD=set(os.environ.get("HOLD","SM_colo_statue_F,SM_colo_facade_2bay").split(","))   # 검수 불합격이라 목록에 넣지 않는 것
 WAIT=["80칸 전체 외벽과 새 전경 모델(fb14, full_lod1): 검수 전","팔라티노와 첼리오 옹벽: 독립 검수 기록 없음","거상과 메타 수단스: 검수가 치수 수정을 요구함","주거지, 상부 열주, 안쪽 회랑: 만드는 중","유적판 외벽: 사진 비교용"]
 
@@ -189,7 +209,7 @@ def bake(name):
         j=json.dumps(J,ensure_ascii=False,separators=(",",":")).encode();j+=b" "*(-len(j)%4);open(g,"wb").write(struct.pack("<4sIIII",b"glTF",2,20+len(j)+len(rest),len(j),0x4E4F534A)+j+rest);lods[str(l)]=dict(file=os.path.relpath(g,LIB).replace("\\","/"),triangles=nt)
         if l==0:c=np.array([v.co for q in Q for v in q.data.vertices]);size=[round(float(z),3) for z in c.max(0)-c.min(0)]
         for q in Q:D.objects.remove(q)
-    I=dict(name=name,kind=a["kind"],lods=lods,status=ST+EST,license=a.get("lic") or CC,weak=a["weak"],source=f"{ME}/tools/library_export.py",size_m=size)
+    I=dict(name=name,**label(name),kind=a["kind"],lods=lods,status=ST+EST,license=a.get("lic") or CC,weak=a["weak"],source=f"{ME}/tools/library_export.py",size_m=size)
     json.dump(I,open(d+"/info.json","w",encoding="utf-8"),ensure_ascii=False,indent=1);json.dump(dict(textures=sorted(TX.values())),open(f"{SRC}/{name}.json","w"));say("완료",size,{k:v["triangles"] for k,v in lods.items()})
 
 def listing():
@@ -197,7 +217,7 @@ def listing():
     for n,a in A.items():
         at=f"{a['kind']}/{n}";p=f"{LIB}/models/{at}/info.json"
         if n in HOLD or not os.path.exists(p):print("뺌" if n in HOLD else "없음",n);continue
-        I=M[at]=json.load(open(p,encoding="utf-8"));I.update(status=ST+EST,license=a.get("lic") or CC,weak=a["weak"])
+        I=M[at]=json.load(open(p,encoding="utf-8"));I.update(**label(n),status=ST+EST,license=a.get("lic") or CC,weak=a["weak"])
         for l in[l for l in I["lods"] if int(l)>=len(a["tri"])]:os.remove(f"{LIB}/{I['lods'].pop(l)['file']}")
         for v in I["lods"].values():b=open(f"{LIB}/{v['file']}","rb").read();J=json.loads(b[20:20+struct.unpack_from("<I",b,12)[0]]);v["triangles"]=sum(J["accessors"][q["indices"]]["count"]//3 for m in J["meshes"] for q in m["primitives"])
         json.dump(I,open(p,"w",encoding="utf-8"),ensure_ascii=False,indent=1)
