@@ -25,6 +25,7 @@ _tab=rng.random(4096)
 def ns(x,seed=0):
     x=np.asarray(x,float)+seed*17.31;i=np.floor(x).astype(int);f=x-i;f=f*f*(3-2*f);return _tab[i%4096]*(1-f)+_tab[(i+1)%4096]*f
 WR=max(0.,AGE-1.)   # 0=갓 지은 상태, 1.6=오늘날 유적
+RAW=.30 if WR>1 else 1.   # 유적판의 깨짐은 대부분 weather_ruin.py가 만든다. 여기서는 큰 덩어리만 조금 낸다
 def rough(x,sd,thr=0):
     """각진 깨짐 0~1: 구간마다 있거나 없고, 경계가 뚝 끊기며, 안쪽 면은 기울어진 평면"""
     x=np.asarray(x,float);out=np.zeros_like(x)
@@ -32,7 +33,7 @@ def rough(x,sd,thr=0):
         y=x*f+sd*.731+f;i=np.floor(y).astype(int);t=y-i;h=lambda k:_tab[(i*7+k*131+sd%977)%4096]
         lo=h(1)*.45;hi=lo+.2+h(2)*.5;on=(h(3)<pr*min(1.6,WR)/1.6*1.35)&(t>lo)&(t<hi);q=(t-lo)/(hi-lo)
         out=np.maximum(out,on*am*(.25+.75*h(4))*(h(5)*(1-q)+h(6)*q)*1.15)
-    return out*min(1.,WR/1.4)**2
+    return out*min(1.,WR/1.4)**2*RAW
 def fine(x,sd):
     x=np.asarray(x,float);k=np.floor(x*38+sd*.37).astype(int);return (ns(x*9,sd)*.35+ns(x*26,sd+3)*.3+_tab[(k*13+sd)%4096]*.35)
 def n2(x,z,f,sd):
@@ -91,17 +92,22 @@ def stone(g,poly,d0,dep,plane="wall",wear=1.,gap=.0012,layers=1,step=.075):
         for _ in range(rng.poisson(2.2)):w_=rng.uniform(.04,.20);c=c+min(.006*(1+rng.pareto(1.5)),w_/4,.035)*np.clip(1-np.abs(arc-rng.uniform(0,arc[-1]))/w_,0,1)**.6
     if WR<=1 and plane=="wall":
         c=c*rng.uniform(.8,2.6)
-        for _ in range(rng.poisson(1.5*min(1,wear)) if wear>.5 else 0):w_=rng.uniform(.03,.13);c=c+min(.004*(1+rng.pareto(1.6)),w_/4,.022)*np.clip(1-np.abs(arc-rng.uniform(0,arc[-1]))/w_,0,1)**.6
+        for _ in range(rng.poisson(1.5*min(1,wear)) if wear>.5 else 0):w_=rng.uniform(.03,.13);c=c+min(.0025*(1+rng.pareto(1.6)),w_/6,.005)*np.clip(1-np.abs(arc-rng.uniform(0,arc[-1]))/w_,0,1)**.6
+        c=np.minimum(c,.006)
+        if wear>.5 and rng.random()<.02:w_=rng.uniform(.025,.07);c=c+rng.uniform(.008,.016)*np.clip(1-np.abs(arc-rng.uniform(.1,.9)*arc[-1])/w_,0,1)**rng.uniform(.4,1.3)*(.35+1.1*fine(arc*8,sd+9))
         if len(edge):   # 아치 기둥의 바깥 모서리는 2~8 mm로 둥글게 닳는다
             ue=np.abs(np.abs(p[:,0,None]-np.asarray(edge)[None]).min(1)-PWH)<.02
             if ue.any():
                 for u_ in np.unique(np.round(p[ue,0],1)):   # 줄눈 가까이에 길이 5~14 cm, 깊이 1.6~3.4 cm. 크기와 수는 추정
-                    if rng.random()<.5:
+                    if rng.random()<.06:
                         zs_=p[ue,1];le=rng.uniform(.05,.14);zc=(zs_.min()+rng.uniform(0,.05)) if rng.random()<.5 else (zs_.max()-rng.uniform(0,.05));t_=np.clip(1-(np.abs(p[:,1]-zc)/(le*.5))**2,0,1)**.7;c=np.where(ue&(np.abs(p[:,0]-u_)<.1),np.maximum(c,rng.uniform(.016,.034)*t_*(.7+.6*fine(p[:,1]*9,int(rng.integers(1e5))))),c)
             if ue.any():c=np.where(ue,np.maximum(c,.0035+.006*rough(p[:,1]*1.,int(abs(p[0,0]*97))%9999+3)*8*rng.uniform(.5,1.2)),c)
         t0=np.radians(rng.normal(0,.06,2));dj=(rng.normal(0,.0018)+(p-p.mean(0))@t0)*wear
     elif plane=="floor" and WR<=1:t0=np.radians(rng.normal(0,.10,2));dj=(rng.normal(0,.0022)+np.clip((p-p.mean(0))@t0,-.003,.003))*wear
     else:dj=rng.normal(0,.0012+.0022*WR)*wear
+    if WR>1 and plane=="wall" and wear>.5 and len(edge):   # 유적: 아치 기둥의 바깥 모서리가 들쭉날쭉하게 떨어져 나갔다(정도는 추정)
+        ue=np.abs(np.abs(p[:,0,None]-np.asarray(edge)[None]).min(1)-PWH)<.02
+        if ue.any():c=np.where(ue,np.maximum(c,.010+.075*rough(p[:,1]*1.3,int(abs(p[0,0]*97))%9999+3)+.030*fine(p[:,1]*3,sd+7)),c)
     if WR>1 and plane=="wall" and wear>.5 and rng.random()<.08:dj+=rng.uniform(.008,.035);c=np.minimum(c+.010+.035*fine(arc*.6,sd+5),.08)
     def lay(q,dd):return np.c_[q[:,0],np.broadcast_to(dd,N),q[:,1]] if plane=="wall" else np.c_[q[:,0],q[:,1],np.broadcast_to(-dd,N)]
     f0=d0 if plane=="wall" else -d0
@@ -113,8 +119,18 @@ def stone(g,poly,d0,dep,plane="wall",wear=1.,gap=.0012,layers=1,step=.075):
     holes=[]
     if WR>1 and plane=="wall" and wear>.5 and poly.area>.12:
         inn=Polygon(b).buffer(0).buffer(-.03)
-        for _ in range(rng.poisson(min(3.,poly.area*1.9))):
-            a_=arc[-1]*rng.random();q=np.array(Polygon(b).exterior.interpolate(rng.random(),normalized=True).coords[0]);ce=np.array(poly.centroid.coords[0]);q=q+(ce-q)*rng.uniform(.12,.24);w_,h_=rng.uniform(.022,.07),rng.uniform(.02,.06);t_=np.linspace(0,2*np.pi,11)[:-1]
+        x0_,z0_,x1_,z1_=poly.bounds;hq=[]   # 꺾쇠 구멍: 가로 이음을 따라 0.7~1.3 m마다, 세로 이음은 가운데쯤(사진에서 본 배치, 간격은 추정)
+        pr_=0.   # 꺾쇠 구멍은 weather_ruin.py가 이음 위에 낸다
+        _=rng.choice([.0,.35,.8],p=[.22,.40,.38])   # 돌마다 많고 적음이 다르다
+        for ze_,sg_ in((z0_,1),(z1_,-1)):
+            x_=x0_+rng.uniform(.12,.75)
+            while x_<x1_-.08:
+                if rng.random()<pr_:hq.append((x_,ze_+sg_*rng.uniform(.085,.20)))
+                x_+=rng.uniform(.45,1.7)
+        for xe_,sg_ in((x0_,1),(x1_,-1)):
+            if rng.random()<pr_*.6:hq.append((xe_+sg_*rng.uniform(.09,.18),z0_+(z1_-z0_)*rng.uniform(.3,.7)))
+        for q in hq:
+            q=np.array(q);k_=min(2.1,.75+.32*rng.pareto(1.5));w_,h_=k_*rng.uniform(.032,.062),k_*rng.uniform(.026,.048);t_=np.linspace(0,2*np.pi,11)[:-1]
             sq=np.maximum(np.abs(np.cos(t_)),np.abs(np.sin(t_)))**-.72;hp=np.c_[q[0]+w_*np.cos(t_)*sq*rng.uniform(.72,1.2,10),q[1]+h_*np.sin(t_)*sq*rng.uniform(.72,1.2,10)];H_=Polygon(hp)
             if H_.is_valid and inn.contains(H_) and all(not H_.buffer(.02).intersects(Polygon(x)) for x in holes):holes.append(hp)
     v=np.concatenate(rings);nv=len(v);bb=np.concatenate([b]+holes);tri=mapbox_earcut.triangulate_float64(bb.astype('f8'),np.cumsum([N]+[len(x) for x in holes]).astype('uint32')).reshape(-1,3)
@@ -166,7 +182,7 @@ def chunks(q,nn,cv,length,rate):
     """떨어져 나간 덩어리: (길이 위치, 기준점, 방향, 깊이, 기울기, 씨앗). 몰딩 윤곽과 상관없이 평면으로 잘린다"""
     out=[];w=cv*(q[:,0]-q[:,0].min()+.01)**2.2
     if WR<=1 or w.sum()<=0:return out
-    for _ in range(rng.poisson(rate*length)):
+    for _ in range(rng.poisson(rate*length*.7)):
         i=rng.choice(len(q),p=w/w.sum());a=math.atan2(nn[i,1],nn[i,0])+rng.normal(0,.28);d=min(.15,.018*(1+rng.pareto(1.25)));out.append((rng.uniform(0,length),q[i].copy(),np.array([math.cos(a),math.sin(a)]),d,rng.uniform(.06,.30),rng.uniform(.06,.30) if rng.random()<.7 else rng.uniform(.5,1.2),rng.integers(1e6)))
     return out
 _SC=None
@@ -254,7 +270,9 @@ def shaft(g,u,dc,z0,z1,rt,rb=30,H=None):
     e0=rng.choice([.5,.9,1.6]);e1=int(rng.integers(1e6))
     for a,b in hs:
         g0=.0012;c=.0008+.0012*rng.random()+(.003*WR if WR<=1 else .0016)*rng.random();zz=np.r_[b-g0,b-g0-c,np.linspace(b-.05,a+.05,5),a+g0+c,a+g0];rr=np.array([r(x) for x in zz]);rr[[0,-1]]-=c
-        lathe(g,np.c_[rr,zz],u,dc,wear=.8,er=e0 if WR>1 else 0.,es=e1)
+        if WR>1:du,dd_=np.clip(rng.normal(0,.010,2),-.022,.022);rr=rr*(1-abs(rng.normal(0,.016)))-.004   # 드럼마다 1~3 cm 어긋난다(추정)
+        else:du=dd_=0.
+        lathe(g,np.c_[rr,zz],u+du,dc+dd_,wear=.8,er=e0*rng.uniform(.6,2.2) if WR>1 else 0.,es=e1+int(z0*0+a*977) if WR>1 else e1)
 # ---------- 주두
 def ribbon(g,C,W,T):
     """중심선 C(Nx3), 폭벡터 W(Nx3), 두께벡터 T(Nx3)로 띠 덩어리"""
@@ -640,6 +658,7 @@ def slabs(d0,d1,z,rows,Ls,wear=1.):
         c.append(U1)
         for p,q in zip(c,c[1:]):stone(g,sbox(p,a,q,b),z+rng.normal(0,.002),.24,"floor",wear=wear,step=.05)
 slabs(-1.8,2.65,0,3,(1.2,2.3));slabs(2.65,2.653+V['amb1']+.4,.006,4,(1.3,2.6));slabs(-2.15,-1.8,-sh,1,(1.2,2.4));slabs(-2.15-V["pavement"],-2.15,-2*sh,12,(1.1,3.2),.55);g.done()
+import light_block;light_block.add(globals())   # 줄눈으로 새는 빛을 막는 얇은 판(검수 20 B)
 print("삼각형",sum(sum(len(p.vertices)-2 for p in o_.data.polygons) for o_ in bpy.data.objects))
 # 뒤쪽 회랑은 블록아웃에서 가져온다
 KEEP=[n for n in os.environ.get("KEEP","").split(",") if n]
@@ -648,5 +667,8 @@ with bpy.data.libraries.load(R+"/build/blockout.blend") as (a,b):
 for x in b.objects:
     bpy.context.scene.collection.objects.link(x)
     if x.name=="floor_0":x.location.z-=.02   # 기울인 포장판 사이로 비례 모형 바닥이 올라오지 않게 내린다
+    elif x.type=="MESH":   # 바닥을 내린 만큼 벽 밑이 떠서 하늘이 비치지 않게, 벽 밑동을 바닥 아래로 늘인다
+        for v in x.data.vertices:
+            if abs(v.co.z)<.001:v.co.z=-.06
 bpy.ops.wm.save_as_mainfile(filepath=R+"/build/"+os.environ.get("OUT","looktest")+".blend",compress=True)
 print("모서리 돌",PE_[0])

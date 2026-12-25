@@ -19,6 +19,6 @@ if n in("3_arena","1_ext","5_facade"):
     q={"3_arena":[(-15,-1.2,-.593),(-8,3.5,-.593),(4,-5,-.593)],"1_ext":[(118,-82,-.45),(122,-78,-.45)],"5_facade":[(100,-28,-.45)]}[n]
     for x in q:
         bpy.ops.mesh.primitive_cylinder_add(radius=.22,depth=1.5,location=(x[0],x[1],x[2]+.75));bpy.ops.mesh.primitive_uv_sphere_add(radius=.125,location=(x[0],x[1],x[2]+1.62))
-sc.render.engine="CYCLES";y=sc.cycles;y.samples=S;y.use_denoising=True;y.max_bounces=5;y.use_adaptive_sampling=True
+sc.render.engine="CYCLES";y=sc.cycles;__import__("device").setup(sc);y.samples=S;y.use_denoising=True;y.max_bounces=5;y.use_adaptive_sampling=True
 sc.view_settings.view_transform="AgX"
 sc.render.resolution_x=W;sc.render.resolution_y=W*9//16;sc.render.filepath=f"{R}/build/r_{n}.png";bpy.ops.render.render(write_still=True)

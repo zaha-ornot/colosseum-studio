@@ -1,5 +1,5 @@
 """전체뷰용 조립(보고용 준비본): python3 tools/assemble_full.py -> build/full_lod1.blend
-외벽 80칸 간략판(work/fullbuild/build/fb_s*_lod1.blend) + 안쪽은 비례 모형. 검수 대상이 아니다.
+외벽 80칸 간략판(work/fullbuild/build/<SECT>_s*_lod1.blend, 기본 fb14) + 관중석은 룩 테스트 관중석의 가벼운 판(cavea_light.py) + 나머지 안쪽은 비례 모형. 검수 대상이 아니다.
 fb_s*_lod1.blend는 work/fullbuild/tools/fb_all.sh로 다시 만든다. 렌더는 render_looktest.py에 BLEND=full_lod1"""
 import bpy,glob,json,math,os,sys,numpy as np
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,R+"/tools");import cavea;from plan_curve import ring
@@ -41,32 +41,29 @@ def velarium():
     for j in range(240):tube([rope(j,f)-[0,0,.03] for f in np.linspace(0,1,N+1)],.045)
     tube(T,.05,True);tube(I,.09,True)
     o=bpy.data.objects["velarium_hypothesis"];o.data.materials.append(bpy.data.materials["wood"]);mesh(o,P,F,mi,True);p=np.array(P);print("차양",len(F),"면, 높이 %.2f~%.2f"%(p[:,2].min(),p[:,2].max()))
-def vomitoria():
-    """관중석 출입구: 비례 모형은 2.5 m 안쪽을 벽으로 막아 두어 해가 정면으로 드는 쪽에서 메워진 판처럼 보인다. 그 끝벽을 5 m 뒤로 물려 어두운 통로로 이어지게 하고, 두께 없는 옆 칸막이에 치수표의 두께(side_t)를 준다"""
-    t=np.linspace(0,2*np.pi,40001);PER=np.hypot(*np.diff(np.c_[AO*np.cos(t),BO*np.sin(t)],axis=0).T).sum();O=cavea.openings(J,V,PER);o=bpy.data.objects["cavea"];v=np.array([q.co[:] for q in o.data.vertices]);F=[tuple(p.vertices) for p in o.data.polygons];K=[]
-    ends=[]
-    for q in O:_,xe,z,ze,_=cavea.inner(q);ends.append((q["U"],DEP-xe,z,ze))
-    s=np.r_[0,np.cumsum(np.hypot(*np.diff(np.c_[AO*np.cos(t),BO*np.sin(t)],axis=0).T))];E=[np.r_[np.array(ring(AO,BO,np.interp(U%PER,s,t),d)),z,ze] for U,d,z,ze in ends];n=0
-    for f in F:
-        p=v[list(f)];a,b=p[:,2].min(),p[:,2].max();c=p[:,:2].mean(0)
-        if any(abs(a-z)<.002 and abs(b-ze)<.002 and np.hypot(*(c-[X,Y]))<1.6 and np.ptp(p[:,2])>.5 for X,Y,z,ze in E):n+=1;continue
-        K.append(f)
-    mesh(o,v,K);m=bpy.data.materials.new("vom_dark");m.use_nodes=True;m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value=(.10,.085,.07,1);W=[];G=[]   # 끝벽 뒤로 5 m 이어지는 어두운 통로(X). 비워 두면 좌석 밑으로 바깥이 비친다
-    for q,(U,d,z,ze) in zip(O,ends):
-        h=(q["w"]+q["bt"])*PER/(PER-2*math.pi*(DEP-(q["xs"]+q["xw"])/2));i=len(W)
-        for dd in(d+.03,d-5.):
-            for u,zz in((U-h,z),(U+h,z),(U+h,ze),(U-h,ze)):W.append((*map(float,ring(AO,BO,np.interp(u%PER,s,t),dd)),zz))
-        G+=[(i+a,i+(a+1)%4,i+4+(a+1)%4,i+4+a) for a in range(4)]+[(i+4,i+5,i+6,i+7)]
-    e=bpy.data.objects.new("vomitoria_passage",bpy.data.meshes.new("p"));sc.collection.objects.link(e);e.data.materials.append(m);mesh(e,W,G);o=bpy.data.objects["cavea_vomitoria_sides"];v=np.array([q.co[:] for q in o.data.vertices]);P=[tuple(p.vertices) for p in o.data.polygons];W=[];G=[]
-    for a,b in zip(P[::2],P[1::2]):
-        for f,g in((a,b),(b,a)):
-            A,B=v[list(f)],v[list(g)];d=B-A;d[:,2]=0;d/=np.linalg.norm(d,axis=1)[:,None];i=len(W);m=len(f);W+=list(A)+list(A+d*J["vomitoria_profile"]["side_t"]);G+=[tuple(range(i,i+m)),tuple(range(i+2*m-1,i+m-1,-1))]+[(i+q,i+(q+1)%m,i+m+(q+1)%m,i+m+q) for q in range(m)]
-    mesh(o,W,G);print("출입구",len(O),"곳, 뺀 끝벽 면",n)
-velarium();vomitoria()
+def sills():
+    """안쪽 기둥 줄의 문턱(render_looktest.py의 sills()와 같은 처리를 모델에 넣는다): 2 cm 턱의 윗면을 바닥 돌로 하고 바닥에 맞춰 낮춘다"""
+    fm=bpy.data.materials["trav_floor"];n=0
+    for o in bpy.data.objects:
+        if o.type!="MESH" or not o.name.startswith("wall2_L1"):continue
+        me=o.data;z=np.empty(len(me.vertices)*3,"f");me.vertices.foreach_get("co",z);z=z.reshape(-1,3);k=abs(z[:,2]-.02)<.004;z[k,2]=.0105;me.vertices.foreach_set("co",z.ravel());i=me.materials.find("trav_floor")
+        if i<0:me.materials.append(fm);i=len(me.materials)-1
+        for f in me.polygons:
+            if max(z[v,2] for v in f.vertices)<.0125:f.material_index=i;n+=1
+        if not me.attributes.get("flat"):me.attributes.new("flat","FLOAT_VECTOR","POINT").data.foreach_set("vector",z.ravel())
+        me.update()
+    print("문턱 면",n)
+def portico():
+    """상부 열주: 치수표의 재질은 치폴리노와 화강암(A). 기둥마다 섞는다. 섞는 비율과 자리, 색값은 X. 예전의 한 가지 초록은 그늘에서 푸르게 떴다"""
+    o=bpy.data.objects["portico_columns"];me=o.data;me.materials.clear();C=(("cipoa",(.455,.465,.385)),("cipob",(.49,.475,.395)),("granite",(.40,.375,.335)))
+    for n,c in C:
+        m=bpy.data.materials.new(n);m.use_nodes=True;m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value=(*c,1);me.materials.append(m)
+    n=V["portico_n"];q=len(me.polygons)//n;assert q*n==len(me.polygons);me.polygons.foreach_set("material_index",np.repeat(np.random.default_rng(5).choice(3,n,p=(.38,.27,.35)),q).astype("i"));me.update()
+velarium();import cavea_light;cavea_light.build(R);portico()
 DROP=("facade_L","entab_","half_columns","pedestals","L4_","shields","corbels","masts","stylobate","pavement","X_","cippi","ground","statue_placeholders","tribunes_estimate","parapets")
 for o in list(bpy.data.objects):
     if o.name.startswith(DROP):bpy.data.objects.remove(o)
-F=sorted(glob.glob(R+"/work/fullbuild/build/fb_s*_lod1.blend"));assert len(F)==16,F
+SD=R+"/work/fullbuild/build/" if os.path.isdir(R+"/work/fullbuild") else R+"/build/";F=sorted(glob.glob(SD+os.environ.get("SECT","fb14")+"_s*_lod1.blend"));assert len(F)==16,F
 for f in F:
     with bpy.data.libraries.load(f) as(a,b):b.objects=a.objects
     for o in b.objects:sc.collection.objects.link(o)
@@ -86,6 +83,7 @@ for o in bpy.data.objects:
     elif o.name.startswith(("wall2_L1","wall3")):   # 바닥을 내린 만큼 벽 밑이 떠서 하늘이 비치지 않게 늘인다
         for v in o.data.vertices:
             if abs(v.co.z)<.001:v.co.z=-.06
+sills()
 base['marble'].use_nodes=True;base['marble'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.40,.355,.285,1)   # 전경에서 안쪽이 하얗게 뜨지 않게
 bpy.ops.outliner.orphans_purge(do_recursive=True)
 bpy.ops.wm.save_as_mainfile(filepath=R+"/build/full_lod1.blend",compress=True)

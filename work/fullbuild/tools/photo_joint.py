@@ -78,7 +78,7 @@ if __name__=="__main__":
     v0=np.r_[Q[0],Q[1],Q[2],z0];xs=np.r_[np.tile([.1,.1,10,10,1,.1,.1,.05,5],3),np.ones(7)]
     of={n:0 for n in Z};b=least_squares(allr,v0,args=(of,.6),x_scale=xs,max_nfev=300);n=len(b.fun)
     for i,P in enumerate(PH):rr=np.array(one(b.x[9*i:9*i+9],P,dict(zip(Z,b.x[-7:])),of,.6,1)[:-3]);print("사진",i+1,"rms %.2f px / 폭"%np.sqrt(np.mean(rr**2)),P['size'][0],"cam",b.x[9*i+2:9*i+5].round(1))
-    np.save("/tmp/joint.npy",b.x)
+    np.save(__import__("tempfile").gettempdir()+"/joint.npy",b.x)
     rng=np.random.default_rng(2);T=[]
     for _ in range(16):
         o={n:rng.normal(0,.3) for n in Z};T.append(least_squares(allr,b.x,args=(o,rng.uniform(0,1.3),rng.normal(0,1.2,n)),x_scale=xs,max_nfev=60).x[-7:])

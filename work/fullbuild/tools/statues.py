@@ -11,9 +11,11 @@ from mathutils import Matrix
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,os.path.join(R,"tools"))
 from plan_curve import ring,tangent
 FRONT,CENTER=.10,.525      # 벽면에서 받침 앞면, 상의 중심까지(m, X)
+TURN=eval(os.environ.get("TURN","{}"))   # {(층, 칸): 도} 아래에서 볼 때 손과 얼굴이 겹치는 상만 따로 돌린다(X)
 NEAR=26.                   # 카메라에서 이보다 가까우면 고해상
+FIX={140:(3,"CFADEBFCDAEBCF")}   # 씨앗 140의 2층 3~16번 칸만 다시 푼 차례(9칸이 바뀜, 3층은 그대로): 대표 장면 맨 앞(2층 5번)에 아래에서 덩어리로 보이는 접시 든 상(F) 대신 윤곽이 또렷한 A가 오게 한다(X, 연출)
 SEX=dict(A="w",B="w",C="w",D="m",E="m",F="m");TWIN={"A":"C","C":"A","D":"F","F":"D"}   # statues_cc0.blend: 여 A B C, 남 D E F. 같은 몸에서 나온 두 상은 나란히 두지 않는다
-def order(names,seed=int(os.environ.get("STATUE_SEED","1000"))):   # 1000: hero, ordini 카메라 앞의 5~7번 칸(2, 3층)에 토가상 D, F가 오지 않는 차례. 예전 차례는 140
+def order(names,seed=int(os.environ.get("STATUE_SEED","140"))):   # 여섯 상을 가리지 않고 놓는 차례. 1000이면 5~7번 칸에 토가상 D, F가 오지 않는다(12차에 쓰던 값)
     """160자리(2층 80 + 3층 80)의 차례. K0~K1과 상관없이 늘 같은 자리에 같은 상.
     규칙: 이웃한 5칸 안에 같은 상 없음(79번과 0번 사이도), 바로 위아래와 대각선도 다름, 남녀가 셋 이상 잇달지 않음, 닮은 두 상은 나란히 두지 않음. 막히면 되돌아가며 찾는다."""
     n=len(names);t=[x.split("_")[1] for x in names];rng=np.random.default_rng(seed);W=min(5,n-1);assert n>=3,names
@@ -36,7 +38,12 @@ def order(names,seed=int(os.environ.get("STATUE_SEED","1000"))):   # 1000: hero,
                     C.pop()
                     if not C:break
             if len(C)>80:return g
-    g0=fill(None);G=np.array([g0,fill(g0)]);return G,rng.uniform(-9,9,(2,80)),rng.uniform(.985,1.015,(2,80))
+    g0=fill(None);g1=fill(g0)
+    if n==6 and seed in FIX:
+        a,q=FIX[seed];g0[a:a+len(q)]=[t.index(c) for c in q]
+        for k in range(80):   # 다시 푼 차례도 같은 규칙을 지키는지 본다
+            for g,lo in((g0,None),(g1,g0)):assert fit(g,k,g[k],lo),k
+    G=np.array([g0,g1]);return G,rng.uniform(-9,9,(2,80)),rng.uniform(.985,1.015,(2,80))
 def aged_marble(m):
     """바깥에 선 대리석: 낮은 반사율, 패인 주름의 때, 비 흘러내린 줄, 위를 보는 면의 먼지. 색과 세기는 X"""
     m.use_nodes=True;T=m.node_tree;T.nodes.clear();L=T.links.new;N=lambda k:T.nodes.new("ShaderNode"+k)
@@ -71,6 +78,6 @@ def build(K0,K1,cam=None,floors=(1,2),blend=None,lod=None):
             def M(d,z,r=0.,m=1.):
                 x,y=map(float,ring(AO,BO,a,d));return Matrix.Translation((x,y,z))@Matrix(((tx,-nx,0,0),(ty,-ny,0,0),(0,0,1,0),(0,0,0,1)))@Matrix.Rotation(math.radians(r),4,"Z")@Matrix.Scale(m,4)
             o=bpy.data.objects.new(f"X_pedestal_L{i+1}_{k}",src["statue_pedestal"]);o.matrix_world=M(SB[i]+FRONT,zf+P0);col.objects.link(o)
-            n=names[G[i-1,k]];m=M(SB[i]+CENTER,zf+P0,yaw[i-1,k],sc_[i-1,k]);near=lod=="high" or lod is None and cam is not None and (m.translation-cam).length<NEAR
+            n=names[G[i-1,k]];m=M(SB[i]+CENTER,zf+P0,yaw[i-1,k]+TURN.get((i+1,k),0),sc_[i-1,k]);near=lod=="high" or lod is None and cam is not None and (m.translation-cam).length<NEAR
             o=bpy.data.objects.new(f"X_{n}_L{i+1}_{k}",src[n if near else n+"_low"]);o.matrix_world=m;col.objects.link(o);out.append((i+1,k,n,near))
-    print("조각상",len(out),"고해상",sum(x[3] for x in out));return out
+    print("가까운 상",sorted((round((bpy.data.objects[f"X_{n}_L{l}_{k}"].matrix_world.translation-cam).length,1),l,k,n) for l,k,n,_ in out)[:5]) if cam is not None else None;print("조각상",len(out),"고해상",sum(x[3] for x in out));return out

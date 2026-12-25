@@ -37,6 +37,21 @@ def mix(T,mode,f,a,b):
         if isinstance(x,(int,float,tuple)):m.inputs[i].default_value=x
         else:T.links.new(x,m.inputs[i])
     return m.outputs[2]
+VARY=float(os.environ.get("VARY","0"))   # 0이면 끔(룩 테스트와 같은 노드). 전경용: 칸과 층마다 때와 물자국의 양이 다르다. 1이 권하는 세기
+def vary(T,fl,ramp,noise):
+    """칸, 층마다의 때 양 세 가지: 물자국(1을 가운데로 0.3~2.2배), 바탕 때(칸마다 0~1), 밝기(칸마다 ±6%). 정도와 자리는 모두 X(연출).
+    칸 경계 앞뒤 1.2 m에서 옆 칸 값으로 부드럽게 바뀌어 기둥에 세로줄이 서지 않는다. 층은 코니스 윗면에서 나뉜다"""
+    L=T.links.new;sx=N(T,"SeparateXYZ");L(fl,sx.inputs[0]);w=np.ones(80)*(PER-4*(V["entrance_w"]-V["arch_w"]))/80;w[::20]+=V["entrance_w"]-V["arch_w"];e0=w[0]/2;bw=w[1];dw=w[0]-bw
+    u=math_(T,"FLOORED_MODULO",math_(T,"ADD",sx.outputs[0],e0),PER);qr=math_(T,"FLOOR",math_(T,"DIVIDE",u,PER/4));r_=math_(T,"SUBTRACT",math_(T,"SUBTRACT",u,math_(T,"MULTIPLY",qr,PER/4)),dw);k=math_(T,"ADD",math_(T,"MULTIPLY",qr,20.),math_(T,"MAXIMUM",0.,math_(T,"FLOOR",math_(T,"DIVIDE",r_,bw))));x_=math_(T,"MAXIMUM",0.,math_(T,"DIVIDE",r_,bw));fr=math_(T,"SUBTRACT",x_,math_(T,"FLOOR",x_));rt=math_(T,"GREATER_THAN",fr,.5);ds=math_(T,"SUBTRACT",.5,math_(T,"ABSOLUTE",math_(T,"SUBTRACT",fr,.5)));hf=math_(T,"MULTIPLY_ADD",ramp(ds,0.,1.2/bw),-.5,.5);k2=math_(T,"FLOORED_MODULO",math_(T,"ADD",k,math_(T,"MULTIPLY_ADD",rt,2.,-1.)),80.)
+    z=sx.outputs[2];Zs=V["storey_levels"];f=math_(T,"ADD",math_(T,"ADD",math_(T,"GREATER_THAN",z,Zs["cor1"]),math_(T,"GREATER_THAN",z,Zs["cor2"])),math_(T,"GREATER_THAN",z,Zs["cor3"]))
+    def rnd(a,b,c):
+        o_=[]
+        for q in(k,k2):x=N(T,"TexWhiteNoise",noise_dimensions="1D");L(math_(T,"ADD",math_(T,"MULTIPLY_ADD",q,a,c),math_(T,"MULTIPLY",f,b)),x.inputs["W"]);o_.append(x.outputs["Value"])
+        return math_(T,"ADD",o_[0],math_(T,"MULTIPLY",hf,math_(T,"SUBTRACT",o_[1],o_[0])))
+    side=ramp(noise(.020,fl,2,.5,(1,1,.4)),.40,.60)   # 30~50 m 크기로 천천히 바뀌는 때: 비바람을 더 맞는 쪽
+    s1=math_(T,"POWER",rnd(1.37,17.3,.7),1.6);fk=math_(T,"MULTIPLY_ADD",f,-.12,1.12)
+    streak=math_(T,"MULTIPLY",math_(T,"ADD",math_(T,"MULTIPLY",s1,1.5),math_(T,"MULTIPLY_ADD",side,.55,.15)),fk)
+    return streak,math_(T,"MULTIPLY",rnd(2.11,9.7,4.2),math_(T,"MULTIPLY_ADD",side,.75,.25)),math_(T,"MULTIPLY_ADD",rnd(.73,5.9,8.8),.13,.93),z
 def travertine(m,floor=False):
     g0=max(0,G_-.45)/.55;T=nodes(m);L=T.links.new;fl=N(T,"Attribute",attribute_name="flat").outputs["Vector"];sid=N(T,"Attribute",attribute_name="sid").outputs["Fac"]
     wn=N(T,"TexWhiteNoise",noise_dimensions="1D");L(sid,wn.inputs["W"]);rnd=wn.outputs["Color"];sp=N(T,"SeparateColor");L(rnd,sp.inputs[0]);r1,r2,r3=sp.outputs
@@ -66,6 +81,11 @@ def travertine(m,floor=False):
     fine=noise(9,co,5,.7);col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",ramp(fine,.45,.70),.20+.5*g0),col,(.60,.53,.45,1))
     gy=noise(.8,fl,6,.66);col=mix(T,"MIX",math_(T,"MULTIPLY",ramp(gy,.50,.70),(.42 if floor else .16)+.5*g0),col,(.25,.22,.18,1))
     rs=math_(T,"MULTIPLY",ramp(noise(1.5,fl,5,.6,(3.4,3.4,.12)),.56,.72),ramp(noise(.5,fl,3),.40,.60));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",rs,.0 if floor else .55),col,(.72,.47,.28,1))
+    if VARY and not floor:   # 전경: 칸과 층마다 다른 때
+        sk,gr_,br,z_=vary(T,fl,ramp,noise);up_=N(T,"AmbientOcclusion",samples=2);up_.inputs["Distance"].default_value=2.2
+        run_=math_(T,"MULTIPLY",ramp(noise(1.0,fl,7,.66,(1.5,1.5,.055)),.47,.66),math_(T,"MULTIPLY_ADD",ramp(up_.outputs["AO"],.98,.55),.65,.35));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",math_(T,"MULTIPLY",run_,sk),.62*VARY,clamp=True),col,(.36,.31,.255,1))   # 코니스 밑으로 흘러내린 물자국
+        cl=ramp(noise(.42,fl,7,.68,(1,1,.7)),.40,.62);col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",math_(T,"MULTIPLY",gr_,math_(T,"MULTIPLY_ADD",cl,.75,.25)),.62*VARY,clamp=True),col,(.56,.52,.46,1))   # 잿빛 바탕 때
+        hb=N(T,"HueSaturation");L(col,hb.inputs["Color"]);L(math_(T,"MULTIPLY_ADD",math_(T,"SUBTRACT",br,1.),VARY,1.),hb.inputs["Value"]);col=hb.outputs[0]
     # 우묵한 곳의 때
     ao=N(T,"AmbientOcclusion",samples=2);ao.inputs["Distance"].default_value=.12;d=ramp(ao.outputs["AO"],.95,.35);col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",d,.45+.4*G_),col,(.40,.32,.25,1))
     a2=N(T,"AmbientOcclusion",samples=2);a2.inputs["Distance"].default_value=1.1;dd=math_(T,"MULTIPLY",ramp(a2.outputs["AO"],.95,.30),ramp(noise(1.3,fl,5,.65,(2.2,2.2,.22)),.36,.62));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",dd,.25+.6*G_),col,(.33,.27,.21,1))
@@ -91,6 +111,10 @@ def travertine(m,floor=False):
             pit=math_(T,"MULTIPLY",ramp(math_(T,"SUBTRACT",math_(T,"MULTIPLY",vc.outputs[0],rad),vo.outputs["Distance"]),.02,.12),clu);h=math_(T,"ADD",h,math_(T,"MULTIPLY",pit,-dp));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",pit,.90),col,(.30,.23,.16,1))
         gr=noise(150,co,3,.7);col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",ramp(gr,.40,.64),.45),col,(.62,.55,.47,1));h=math_(T,"ADD",h,math_(T,"MULTIPLY",gr,.0012));h=math_(T,"ADD",h,math_(T,"MULTIPLY",noise(1.7,co,3,.5),.012))
         col=mix(T,"MIX",math_(T,"MULTIPLY",walk,.22),col,(.74,.68,.58,1));du=math_(T,"MULTIPLY",ramp(noise(.55,fl,7,.68),.46,.66),ramp(noise(7,fl,6,.75),.30,.62));col=mix(T,"MIX",math_(T,"MULTIPLY",du,.72),col,(.50,.39,.27,1))
+        # 중간 거리에서 읽히는 15~40 cm 크기의 닳음, 때, 물 얼룩(크기와 세기는 추정). 구멍은 이 거리에서 한 화소보다 작다
+        m1=ramp(noise(4.2,co,7,.74),.47,.60);m2=ramp(noise(2.3,fl,8,.76,(1,1.7,1)),.52,.60);m3=ramp(noise(9.,co,6,.78),.52,.64)
+        col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",m1,.22),col,(.60,.52,.43,1));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",m2,.28),col,(.55,.49,.42,1));col=mix(T,"MULTIPLY",math_(T,"MULTIPLY",m3,.24),col,(.50,.42,.34,1))
+        lt=ramp(noise(3.1,fl,7,.72,(1.5,1,1)),.55,.66);col=mix(T,"MIX",math_(T,"MULTIPLY",lt,.17),col,(.78,.72,.62,1));h=math_(T,"ADD",h,math_(T,"MULTIPLY",m1,-.004));h=math_(T,"ADD",h,math_(T,"MULTIPLY",m3,-.003))
         jd=ramp(ao.outputs["AO"],.99,.86);col=mix(T,"MIX",math_(T,"MULTIPLY",jd,.80),col,(.30,.23,.16,1))
     if g2_>0:   # 층을 따라 모인 진짜 구멍: 세포마다 크기가 다르고 깊다
         bed=math_(T,"MULTIPLY",ramp(noise(.8,co,4,.62,(.6,.6,2.8)),.30,.50),1.)
@@ -154,10 +178,23 @@ for m in bpy.data.materials:
     elif k=="wood":wood(m)
     elif k=="stucco":plaster(m)
     else:simple(m,tuple(m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value)[:3] if m.node_tree and "Principled BSDF" in m.node_tree.nodes else (.5,.45,.36),.9)
+def sills():
+    """안쪽 기둥 줄의 문턱: 비례 모형에서 온 2 cm 턱이 회벽 재질이라 흰 판으로 보였다. 윗면을 바닥 돌로 하고 바닥에 맞춰 낮춘다"""
+    fm=bpy.data.materials.get("trav_floor");n=0
+    for o in bpy.data.objects:
+        if not fm or o.type!="MESH" or not o.name.startswith("wall2_L1"):continue
+        me=o.data;z=np.empty(len(me.vertices)*3,"f");me.vertices.foreach_get("co",z);z=z.reshape(-1,3);k=abs(z[:,2]-.02)<.004;z[k,2]=.0105;me.vertices.foreach_set("co",z.ravel());me.materials.append(fm);i=len(me.materials)-1
+        for f in me.polygons:
+            if max(z[v,2] for v in f.vertices)<.0125:f.material_index=i;n+=1
+        if not me.attributes.get("flat"):me.attributes.new("flat","FLOAT_VECTOR","POINT").data.foreach_set("vector",z.ravel())   # 트래버틴 무늬의 좌표
+        me.update()
+    print("문턱 면",n)
+if AGE<2:sills()
 if os.environ.get("STAT") and AGE<2:import statues;statues.build(*map(int,os.environ["STAT"].split(",")),cam=p)   # STAT="2,17": 그 칸들의 2·3층 아치에 조각상
 if not os.environ.get("NOSUR") and not clay:
     sys.path.insert(0,R+"/tools");import surround,far_mats;surround.build(AO,BO,2.15+V["pavement"],-2*V["stylobate"][0],None,FM:=far_mats.far_mats(AO,BO))
     if os.environ.get("CITY","0")=="1":import titus;titus.build(-2*V["stylobate"][0],FM)
+    if os.environ.get("CITY","0")=="1" and os.environ.get("SW","1")=="1":import caelian;caelian.build(-2*V["stylobate"][0],FM)   # 팔라티노 동북 대지와 첼리오 기단
 # 빛: 실제 하늘 HDRI(해 제거 정도 확인 후 밝기) + 해
 w=bpy.data.worlds.new("w");sc.world=w;T=w.node_tree or (setattr(w,"use_nodes",True) or w.node_tree);T.nodes.clear();e=N(T,"TexEnvironment");e.image=bpy.data.images.load(R+"/assets/hdri/sky.hdr");mp=N(T,"Mapping");tc=N(T,"TexCoord");T.links.new(tc.outputs["Generated"],mp.inputs[0]);T.links.new(mp.outputs[0],e.inputs[0])
 pc=(p+q)/2;na=math.atan2(q.y/BO**2,q.x/AO**2) # 벽 법선 방위
