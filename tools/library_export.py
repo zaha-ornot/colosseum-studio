@@ -8,24 +8,26 @@ import json,math,os,re,struct,sys
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));ME="colosseum-studio";LIB=R+"/library/assets3d";SRC=os.environ.get("LIBSRC",R+"/build/lib")
 FAC=r"^(wall_L\d|mould_L|entab_L|dado_L|parapet_L|columns_L|capitals_L|capital_L|pilasters_L4|top_wall|corridor_out)"
 CC="자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움"
+ST="원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. "
 EST="치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
 # 이름: 종류, 장면, 고르기, 삼각형 수(단계별), 그림 크기, 약점
 A={
 "SM_colo_facade_2bay":dict(kind="건물",src="city",cut=(5,7),parts=[("low",FAC,(-1,22.4)),("up",FAC+r"|^shields|^masts",(22.4,60))],tri=(150000,40000,10000),px=4096,weak=["외벽 5, 6번 칸. 타원의 이 자리 곡률이라 다른 자리에 이으면 조금 어긋난다","벽과 바깥 회랑의 기둥 줄까지만 있고 회랑 안벽, 볼트, 바닥은 없다","난간벽 1.0 m, 돛대 9.4 m, 청동 방패의 모양과 배열은 추정"]),
-"SM_colo_capital_corinthian":dict(kind="건물",src="city",obj="capital_L3_10",tri=(60000,15000,4000),px=2048,weak=["3층 반기둥용. 벽에 붙는 뒤쪽은 비어 있다"]),
-"SM_colo_capital_pilaster":dict(kind="건물",src="city",obj="capital_L4_10",tri=(60000,15000,4000),px=2048,weak=["4층 벽기둥용. 벽에 붙는 뒤쪽은 비어 있다"]),
-"SM_colo_capital_ionic":dict(kind="건물",src="city",near=("^capitals_L2",6,1.1),tri=(30000,8000,2000),px=2048,weak=["2층 반기둥용. 벽에 붙는 뒤쪽은 비어 있다"]),
-"SM_colo_cavea_section":dict(kind="건물",src="arena",cut=(26,30),parts=[("low",r"^(seats_est|baltei_est|podium_est|podium_stairs_est|vomitoria_est|cavea_core)",(-3,60))],tri=(120000,45000),px=4096,weak=["관중석 네 칸 너비. 가운데의 약 1.3 m 턱, 둘째 줄 출입구 자리, 돌판 나누기, 좌석 색은 추정","뒷면은 없다"]),
-"SM_colo_titus_baths":dict(kind="건물",src="city",parts=[("wall",r"^X_titus_(brick|butt|relief|stone)",None),("roof",r"^X_titus_(roof|stucco)",None)],tri=(120000,40000),px=4096,yaw=0,weak=["원경용. 100 m 안쪽에서는 쓰지 않는다","회랑의 높이와 마감, 부벽, 벽돌을 드러낸 것은 추정"]),
-**{f"SM_colo_cippus_{c}":dict(kind="거리시설",src="city",inst=("X_cippus_est",i,"X_staple_est"),tri=(24000,6000,1500),px=2048,weak=["경계석. 구멍의 정확한 자리와 꺾쇠, 깨진 모양은 추정"]) for i,c in enumerate("ABC")},
-**{f"SM_colo_statue_{c}":dict(kind="소품",src="city",stat=c,tri=(60000,15000,4000),px=2048,weak=["2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정","멀리서 보는 용도. 토가 아래 치마 앞과 등의 자락은 가까이서 어색하다" if c in"DF" else "멀리서 보는 용도"],lic="CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md") for c in"ABCDEF"},
+"SM_colo_capital_corinthian":dict(kind="건물",src="city",obj="capital_L3_10",tri=(60000,15000,4000),px=2048,weak=["3층 반기둥용. 벽에 붙는 뒤쪽은 무늬 없는 민면이다"]),
+"SM_colo_capital_pilaster":dict(kind="건물",src="city",obj="capital_L4_10",tri=(60000,15000,4000),px=2048,weak=["4층 벽기둥용. 벽에 붙는 뒤쪽은 무늬 없는 민면이고 위판 밑에 틈이 보인다"]),
+"SM_colo_capital_ionic":dict(kind="건물",src="city",near=("^capitals_L2",6,1.1),tri=(30000,8000,2000),px=2048,weak=["2층 반기둥용. 뒤와 속이 빈 껍데기라 뒤에서 보면 안쪽 면이 보인다"]),
+"SM_colo_cavea_section":dict(kind="건물",src="arena",cut=(26,30),parts=[("low",r"^(seats_est|baltei_est|podium_est|podium_stairs_est|vomitoria_est|cavea_core)",(-3,60))],tri=(120000,),px=4096,weak=["관중석 네 칸 너비. 가운데의 약 1.3 m 턱, 둘째 줄 출입구 자리, 돌판 나누기, 좌석 색은 추정이고, 관중석 전체가 사용자 승인 전이다","뒷면과 옆면은 열려 있다","가까이 보면 맨 아래 단 왼쪽의 흰 판, 벽의 세로 색 경계와 흰 줄이 보인다","간략판(LOD1)은 통로 벽이 찢겨 뺐다"]),
+"SM_colo_titus_baths":dict(kind="건물",src="city",parts=[("wall",r"^X_titus_(brick|butt|relief|stone)",None),("roof",r"^X_titus_(roof|stucco)",None)],tri=(120000,40000),px=4096,yaw=0,weak=["욕장 본체가 아니라 콜로세움 쪽 테라스, 계단, 회랑만 있다. 테라스 윗면은 벽돌 무늬로 덮은 빈 면이다","원경용. 100 m 안쪽에서는 쓰지 않는다. 간략판(LOD1)은 처마가 끊겨 보인다","회랑의 높이와 마감, 부벽, 벽돌을 드러낸 것은 추정"]),
+**{f"SM_colo_cippus_{c}":dict(kind="거리시설",src="city",inst=("X_cippus_est",i,"X_staple_est"),tri=(24000,6000,1500),px=2048,weak=["경계석. 구멍의 정확한 자리와 꺾쇠, 깨진 모양은 추정","원점은 지면이고 아래 8 cm는 묻히는 부분이다(높이 값에도 들어 있다)"]) for i,c in enumerate("ABC")},
+**{f"SM_colo_statue_{c}":dict(kind="소품",src="city",stat=c,ext=.02 if c=="F" else None,tri=(60000,15000,4000),px=2048,weak=["2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",*(["아레초의 미네르바를 뜬 Athena 스캔으로 만든 창 든 미네르바. 콜로세움에 이 상이 있었다는 근거는 없다. 창을 포함한 높이는 2.73 m"] if c=="B" else []),"멀리서 보는 용도. 토가 아래 치마 앞과 등의 자락은 가까이서 뜯긴 듯 어색하다" if c in"DF" else "멀리서 보는 용도"],lic="재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md") for c in"ABCDEF"},
 "SM_colo_statue_pedestal":dict(kind="소품",src="city",obj="X_pedestal_L2_5",tri=(116,),px=1024,weak=["조각상 받침"]),
-"SM_colo_shield_bronze":dict(kind="소품",src="city",near=("^shields",None,1.4),tri=(1584,900),px=1024,metal=1,weak=["4층의 청동 방패. 모양과 배열은 추정"]),
+"SM_colo_shield_bronze":dict(kind="소품",src="city",near=("^shields",None,1.4),tri=(1584,900),px=1024,metal=1,weak=["4층의 청동 방패. 모양과 배열은 추정","한 겹이라 뒷면이 없다. 벽에 붙여 쓴다"]),
 "SM_colo_mast":dict(kind="소품",src="city",near=("^masts",None,.45),tri=(1500,400),px=1024,weak=["차양 돛대. 길이 9.4 m는 추정"]),
-"SM_colo_paving_lava":dict(kind="바닥",src="city",patch=(r"^X_selce_est",(0,-1),6.),tri=(7973,3000),px=4096,weak=["용암석 포장 6 x 6 m. 가장자리가 되풀이되지 않는다","이음 폭과 닳은 정도는 추정. 검수 25가 넓은 전경에서는 무늬가 고르다고 지적"]),
-"SM_colo_paving_travertine":dict(kind="바닥",src="city",pave=(5,7),tri=(40000,10000),px=4096,weak=["외벽 앞 트래버틴 포장 두 칸 너비. 닳은 자국은 추정"]),
+"SM_colo_paving_lava":dict(kind="바닥",src="city",patch=(r"^X_selce_est",(0,-1),6.),ext=.004,floor=1,tri=(7973,3000),px=4096,weak=["용암석 포장 6 x 6 m. 가장자리가 되풀이되지 않는다","포장의 범위, 이음 폭과 닳은 정도는 추정. 검수 25가 넓은 전경에서는 무늬가 고르다고 지적"]),
+"SM_colo_paving_travertine":dict(kind="바닥",src="city",pave=(5,7),tri=(40000,10000),px=4096,weak=["외벽 앞 트래버틴 포장 두 칸 너비. 닳은 자국은 추정","잘린 옆면은 톱니처럼 비고 검게 보인다. 가장자리를 묻는다","이음 일부가 실처럼 뚫려 있으니 밑에 바닥을 깐다"]),
 "SM_colo_sand":dict(kind="바닥",src="arena",patch=(r"^sand$",(-23.6,-3.),10.),tri=(60000,15000),px=4096,weak=["아레나 모래 10 x 10 m. 길, 발자국, 갈퀴 자국은 연출","가장자리가 되풀이되지 않는다"]),
 }
+HOLD=set(os.environ.get("HOLD","SM_colo_statue_F,SM_colo_paving_lava").split(","))   # 검수 불합격이라 목록에 넣지 않는 것
 WAIT=["80칸 전체 외벽과 새 전경 모델(fb14, full_lod1): 검수 전","팔라티노와 첼리오 옹벽: 독립 검수 기록 없음","거상과 메타 수단스: 검수가 치수 수정을 요구함","주거지, 상부 열주, 안쪽 회랑: 만드는 중","유적판 외벽: 사진 비교용"]
 
 def scenes():
@@ -101,6 +103,8 @@ def bake(name):
         rx,c,w=a["patch"];o=next(o for o in M if re.match(rx,o.name))
         if c[0]==0:c=(0,-(BO+2.15+V["pavement"]+4.3))
         c=Vector((*c,0));P=[("",[solid(o,[(c+Vector(n)*w/2,Vector(n)) for n in((1,0,0),(-1,0,0),(0,1,0),(0,-1,0))])])]
+    if a.get("floor"):   # 이음 밑이 비치지 않게 어두운 흙바닥을 깐다
+        l,h=bb(P[0][1][0]);z=l[2]+.004;me=D.meshes.new("floor");me.from_pydata([(l[0],l[1],z),(h[0],l[1],z),(h[0],h[1],z),(l[0],h[1],z)],[],[(0,1,2,3)]);mt=D.materials.new("floor");mt.use_nodes=True;e=next(q for q in mt.node_tree.nodes if q.type=="BSDF_PRINCIPLED");e.inputs["Base Color"].default_value=(.045,.036,.028,1);me.materials.append(mt);q=D.objects.new("hi_floor",me);sc.collection.objects.link(q);P[0][1].append(q)
     for x,H in P:say("부분",x,len(H),"개",sum(len(o.data.polygons) for o in H),"면")
     assert all(H for _,H in P)
     # 구울 때 겹치는 원본과 먼 것은 치운다. 가까운 이웃은 때(AO) 계산에 남긴다
@@ -141,7 +145,7 @@ def bake(name):
                 T.links.new(c.outputs[0],e.inputs[0])
             T.links.new(e.outputs[0],out.inputs[0])
             for l in list(out.inputs["Displacement"].links):T.links.remove(l)
-    big=float((allc.max(0)-allc.min(0)).max());ext=a.get("ext",min(.04,max(.004,big*.004)))
+    big=float((allc.max(0)-allc.min(0)).max());ext=a.get("ext") or min(.04,max(.004,big*.004))
     from scipy.ndimage import distance_transform_edt
     for kind in["normal","color"]+(["orm"] if a.get("metal") else []):
         if kind!="normal":emit(kind)
@@ -182,15 +186,19 @@ def bake(name):
         j=json.dumps(J,ensure_ascii=False,separators=(",",":")).encode();j+=b" "*(-len(j)%4);open(g,"wb").write(struct.pack("<4sIIII",b"glTF",2,20+len(j)+len(rest),len(j),0x4E4F534A)+j+rest);lods[str(l)]=dict(file=os.path.relpath(g,LIB).replace("\\","/"),triangles=nt)
         if l==0:c=np.array([v.co for q in Q for v in q.data.vertices]);size=[round(float(z),3) for z in c.max(0)-c.min(0)]
         for q in Q:D.objects.remove(q)
-    I=dict(name=name,kind=a["kind"],lods=lods,status="원본 모델은 룩 테스트 14차 검수 합격(docs/reviews/review_25.md). "+EST,license=a.get("lic") or CC,weak=a["weak"],source=f"{ME}/tools/library_export.py",size_m=size)
+    I=dict(name=name,kind=a["kind"],lods=lods,status=ST+EST,license=a.get("lic") or CC,weak=a["weak"],source=f"{ME}/tools/library_export.py",size_m=size)
     json.dump(I,open(d+"/info.json","w",encoding="utf-8"),ensure_ascii=False,indent=1);json.dump(dict(textures=sorted(TX.values())),open(f"{SRC}/{name}.json","w"));say("완료",size,{k:v["triangles"] for k,v in lods.items()})
 
 def listing():
     M={};F=[]
     for n,a in A.items():
         at=f"{a['kind']}/{n}";p=f"{LIB}/models/{at}/info.json"
-        if not os.path.exists(p):print("없음",n);continue
-        I=M[at]=json.load(open(p,encoding="utf-8"));F+=[f"models/{at}/info.json"]+[v["file"] for v in I["lods"].values()]
+        if n in HOLD or not os.path.exists(p):print("뺌" if n in HOLD else "없음",n);continue
+        I=M[at]=json.load(open(p,encoding="utf-8"));I.update(status=ST+EST,license=a.get("lic") or CC,weak=a["weak"])
+        for l in[l for l in I["lods"] if int(l)>=len(a["tri"])]:os.remove(f"{LIB}/{I['lods'].pop(l)['file']}")
+        for v in I["lods"].values():b=open(f"{LIB}/{v['file']}","rb").read();J=json.loads(b[20:20+struct.unpack_from("<I",b,12)[0]]);v["triangles"]=sum(J["accessors"][q["indices"]]["count"]//3 for m in J["meshes"] for q in m["primitives"])
+        json.dump(I,open(p,"w",encoding="utf-8"),ensure_ascii=False,indent=1)
+        F+=[f"models/{at}/info.json"]+[v["file"] for v in I["lods"].values()]
         for v in I["lods"].values():b=open(f"{LIB}/{v['file']}","rb").read();J=json.loads(b[20:20+struct.unpack_from("<I",b,12)[0]]);F+=[i["uri"].removeprefix("../../../") for i in J["images"]]
     F=sorted(set(F));miss=[f for f in F if not os.path.exists(f"{LIB}/{f}")];assert not miss,miss
     os.makedirs(LIB+"/sources",exist_ok=True);json.dump(dict(project=ME,models=M,files=F),open(f"{LIB}/sources/{ME}.json","w",encoding="utf-8"),ensure_ascii=False,indent=0);print("모델",len(M),"파일",len(F),"MB",round(sum(os.path.getsize(f"{LIB}/{f}") for f in F)/1e6))

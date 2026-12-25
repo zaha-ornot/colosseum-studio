@@ -15,10 +15,11 @@
    "triangles": 4000
   }
  },
- "status": "원본 모델은 룩 테스트 14차 검수 합격(docs/reviews/review_25.md). 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
- "license": "CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md",
+ "status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
+ "license": "재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md",
  "weak": [
   "2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
+  "아레초의 미네르바를 뜬 Athena 스캔으로 만든 창 든 미네르바. 콜로세움에 이 상이 있었다는 근거는 없다. 창을 포함한 높이는 2.73 m",
   "멀리서 보는 용도"
  ],
  "source": "colosseum-studio/tools/library_export.py",

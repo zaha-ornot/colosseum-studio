@@ -11,10 +11,11 @@
    "triangles": 39954
   }
  },
- "status": "원본 모델은 룩 테스트 14차 검수 합격(docs/reviews/review_25.md). 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
+ "status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
  "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
  "weak": [
-  "원경용. 100 m 안쪽에서는 쓰지 않는다",
+  "욕장 본체가 아니라 콜로세움 쪽 테라스, 계단, 회랑만 있다. 테라스 윗면은 벽돌 무늬로 덮은 빈 면이다",
+  "원경용. 100 m 안쪽에서는 쓰지 않는다. 간략판(LOD1)은 처마가 끊겨 보인다",
   "회랑의 높이와 마감, 부벽, 벽돌을 드러낸 것은 추정"
  ],
  "source": "colosseum-studio/tools/library_export.py",

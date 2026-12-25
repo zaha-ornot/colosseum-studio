@@ -5,17 +5,15 @@
   "0": {
    "file": "models/건물/SM_colo_cavea_section/SM_colo_cavea_section.glb",
    "triangles": 110015
-  },
-  "1": {
-   "file": "models/건물/SM_colo_cavea_section/SM_colo_cavea_section_LOD1.glb",
-   "triangles": 45000
   }
  },
- "status": "원본 모델은 룩 테스트 14차 검수 합격(docs/reviews/review_25.md). 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
+ "status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
  "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
  "weak": [
-  "관중석 네 칸 너비. 가운데의 약 1.3 m 턱, 둘째 줄 출입구 자리, 돌판 나누기, 좌석 색은 추정",
-  "뒷면은 없다"
+  "관중석 네 칸 너비. 가운데의 약 1.3 m 턱, 둘째 줄 출입구 자리, 돌판 나누기, 좌석 색은 추정이고, 관중석 전체가 사용자 승인 전이다",
+  "뒷면과 옆면은 열려 있다",
+  "가까이 보면 맨 아래 단 왼쪽의 흰 판, 벽의 세로 색 경계와 흰 줄이 보인다",
+  "간략판(LOD1)은 통로 벽이 찢겨 뺐다"
  ],
  "source": "colosseum-studio/tools/library_export.py",
  "size_m": [

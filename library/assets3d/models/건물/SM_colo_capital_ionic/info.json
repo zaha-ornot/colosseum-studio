@@ -15,10 +15,10 @@
    "triangles": 2000
   }
  },
- "status": "원본 모델은 룩 테스트 14차 검수 합격(docs/reviews/review_25.md). 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
+ "status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
  "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
  "weak": [
-  "2층 반기둥용. 벽에 붙는 뒤쪽은 비어 있다"
+  "2층 반기둥용. 뒤와 속이 빈 껍데기라 뒤에서 보면 안쪽 면이 보인다"
  ],
  "source": "colosseum-studio/tools/library_export.py",
  "size_m": [
