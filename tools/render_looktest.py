@@ -174,6 +174,7 @@ if os.environ.get("STAT") and AGE<2:import statues;statues.build(*map(int,os.env
 if not os.environ.get("NOSUR") and not clay:
     sys.path.insert(0,R+"/tools");import surround,far_mats;surround.build(AO,BO,2.15+V["pavement"],-2*V["stylobate"][0],None,FM:=far_mats.far_mats(AO,BO))
     if os.environ.get("CITY","0")=="1":import titus;titus.build(-2*V["stylobate"][0],FM)
+    if os.environ.get("CITY","0")=="1" and os.environ.get("SW","1")=="1":import caelian;caelian.build(-2*V["stylobate"][0],FM)   # 팔라티노 동북 대지와 첼리오 기단
 # 빛: 실제 하늘 HDRI(해 제거 정도 확인 후 밝기) + 해
 w=bpy.data.worlds.new("w");sc.world=w;T=w.node_tree or (setattr(w,"use_nodes",True) or w.node_tree);T.nodes.clear();e=N(T,"TexEnvironment");e.image=bpy.data.images.load(R+"/assets/hdri/sky.hdr");mp=N(T,"Mapping");tc=N(T,"TexCoord");T.links.new(tc.outputs["Generated"],mp.inputs[0]);T.links.new(mp.outputs[0],e.inputs[0])
 pc=(p+q)/2;na=math.atan2(q.y/BO**2,q.x/AO**2) # 벽 법선 방위
