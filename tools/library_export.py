@@ -12,14 +12,14 @@ ST="원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 �
 EST="치수표 등급 C와 X(추정) 포함: 사용자 승인 전"
 # 이름: 종류, 장면, 고르기, 삼각형 수(단계별), 그림 크기, 약점
 A={
-"SM_colo_facade_2bay":dict(kind="건물",src="city",cut=(5,7),parts=[("low",FAC,(-1,22.4)),("up",FAC+r"|^shields|^masts",(22.4,60))],tri=(150000,40000),px=4096,weak=["외벽 5, 6번 칸. 타원의 이 자리 곡률이라 다른 자리에 이으면 조금 어긋난다","잘린 양 옆면은 돌 속이 비어 검고 들쭉날쭉하다. 옆면이 보이지 않게 쓴다","벽과 바깥 회랑의 기둥 줄까지만 있고 회랑 안벽, 볼트, 바닥은 없다","난간벽 1.0 m, 돛대 9.4 m, 청동 방패의 모양과 배열은 추정"]),
+"SM_colo_facade_2bay":dict(kind="건물",src="city",cut=(5,7),parts=[("low",FAC,(-1,22.4)),("up",FAC+r"|^shields|^masts",(22.4,60))],tri=(150000,40000),px=4096,weak=["외벽 5, 6번 칸. 타원의 이 자리 곡률이라 다른 자리에 이으면 조금 어긋난다","잘린 양 옆면은 돌 속이 비어 검고 들쭉날쭉하다. 옆면이 보이지 않게 쓴다","벽과 바깥 회랑의 기둥 줄까지만 있고 회랑 안벽, 볼트, 바닥은 없다","난간벽 1.0 m, 돛대 9.4 m, 청동 방패의 모양과 배열은 추정","그림이 1픽셀에 약 2 cm라 10 m 안쪽 근접에서는 돌결이 흐리다. 근접 촬영에는 원본 장면을 쓴다","간략판(LOD1)은 기둥 밑동의 틈과 아치 몰딩의 뭉개짐이 보여 30 m 안쪽에서는 쓰지 않는다(그림을 보고 정한 기준)","2층 이오니아식 기둥머리의 테두리가 거칠다. 근접에는 SM_colo_capital_ionic을 쓴다","방패는 금속 재질이 아니라 색만 입힌 것이다"]),
 "SM_colo_capital_corinthian":dict(kind="건물",src="city",obj="capital_L3_10",tri=(60000,15000,4000),px=2048,weak=["3층 반기둥용. 벽에 붙는 뒤쪽은 무늬 없는 민면이다"]),
 "SM_colo_capital_pilaster":dict(kind="건물",src="city",obj="capital_L4_10",tri=(60000,15000,4000),px=2048,weak=["4층 벽기둥용. 벽에 붙는 뒤쪽은 무늬 없는 민면이고 위판 밑에 틈이 보인다"]),
 "SM_colo_capital_ionic":dict(kind="건물",src="city",near=("^capitals_L2",6,1.1),tri=(30000,8000,2000),px=2048,weak=["2층 반기둥용. 뒤와 속이 빈 껍데기라 뒤에서 보면 안쪽 면이 보인다"]),
 "SM_colo_cavea_section":dict(kind="건물",src="arena",cut=(26,30),parts=[("low",r"^(seats_est|baltei_est|podium_est|podium_stairs_est|vomitoria_est|cavea_core)",(-3,60))],tri=(120000,),px=4096,weak=["관중석 네 칸 너비. 가운데의 약 1.3 m 턱, 둘째 줄 출입구 자리, 돌판 나누기, 좌석 색은 추정이고, 관중석 전체가 사용자 승인 전이다","뒷면과 옆면은 열려 있다","가까이 보면 맨 아래 단 왼쪽의 흰 판, 벽의 세로 색 경계와 흰 줄이 보인다","간략판(LOD1)은 통로 벽이 찢겨 뺐다"]),
 "SM_colo_titus_baths":dict(kind="건물",src="city",parts=[("wall",r"^X_titus_(brick|butt|relief|stone)",None),("roof",r"^X_titus_(roof|stucco)",None)],tri=(120000,40000),px=4096,yaw=0,weak=["욕장 본체가 아니라 콜로세움 쪽 테라스, 계단, 회랑만 있다. 테라스 윗면은 벽돌 무늬로 덮은 빈 면이다","원경용. 100 m 안쪽에서는 쓰지 않는다. 간략판(LOD1)은 처마가 끊겨 보인다","회랑의 높이와 마감, 부벽, 벽돌을 드러낸 것은 추정"]),
 **{f"SM_colo_cippus_{c}":dict(kind="거리시설",src="city",inst=("X_cippus_est",i,"X_staple_est"),tri=(24000,6000,1500),px=2048,weak=["경계석. 구멍의 정확한 자리와 꺾쇠, 깨진 모양은 추정","원점은 지면이고 아래 8 cm는 묻히는 부분이다(높이 값에도 들어 있다)"]) for i,c in enumerate("ABC")},
-**{f"SM_colo_statue_{c}":dict(kind="소품",src="city",stat=c,vox=.003 if c=="F" else None,tri=(60000,15000,4000),px=2048,weak=["2.3 m 안팎. 콜로세움에 어떤 상이 있었는지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",*(["아레초의 미네르바를 뜬 Athena 스캔으로 만든 창 든 미네르바. 콜로세움에 이 상이 있었다는 근거는 없다. 창을 포함한 높이는 2.73 m"] if c=="B" else []),"멀리서 보는 용도. 토가 아래 치마 앞과 등의 자락은 가까이서 뜯긴 듯 어색하다" if c in"DF" else "멀리서 보는 용도"],lic="재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md") for c in"ABCDEF"},
+**{f"SM_colo_statue_{c}":dict(kind="소품",src="city",stat=c,vox=.003 if c=="F" else None,tri=(60000,15000,4000),px=2048,weak=["2.3 m 안팎. 콜로세움에 어떤 상이 있었는지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",*(["아레초의 미네르바를 뜬 Athena 스캔으로 만든 창 든 미네르바. 콜로세움에 이 상이 있었다는 근거는 없다. 창을 포함한 높이는 2.73 m"] if c=="B" else []),"멀리서 보는 용도. 토가 아래 치마 앞과 등의 자락은 가까이서 뜯긴 듯 어색하다" if c in"DF" else "멀리서 보는 용도",*(["치마 앞 아래쪽에 가는 검은 틈이 있고, 접시 든 손이 뭉툭하다. 가장 낮은 단계(LOD2)는 얼굴이 각져 먼 배경에만 쓴다"] if c=="F" else [])],lic="재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md") for c in"ABCDEF"},
 "SM_colo_statue_pedestal":dict(kind="소품",src="city",obj="X_pedestal_L2_5",tri=(116,),px=1024,weak=["조각상 받침"]),
 "SM_colo_shield_bronze":dict(kind="소품",src="city",near=("^shields",None,1.4),tri=(1584,900),px=1024,metal=1,weak=["4층의 청동 방패. 모양과 배열은 추정","한 겹이라 뒷면이 없다. 벽에 붙여 쓴다"]),
 "SM_colo_mast":dict(kind="소품",src="city",near=("^masts",None,.45),tri=(1500,400),px=1024,weak=["차양 돛대. 길이 9.4 m는 추정"]),
@@ -47,7 +47,7 @@ NAME={
 "SM_colo_sand":("아레나 모래 10 x 10 m","바닥 모래 흙 경기장 아레나 발자국"),
 }
 def label(n):t,g=NAME[n];return dict(title=t,group=GROUP,tags=f"콜로세움 로마 고대 유적 {g}")
-HOLD=set(os.environ.get("HOLD","SM_colo_statue_F,SM_colo_facade_2bay").split(","))   # 검수 불합격이라 목록에 넣지 않는 것
+HOLD=set(os.environ.get("HOLD","").split(","))   # 검수 불합격이라 목록에 넣지 않는 것
 WAIT=["80칸 전체 외벽과 새 전경 모델(fb14, full_lod1): 검수 전","팔라티노와 첼리오 옹벽: 독립 검수 기록 없음","거상과 메타 수단스: 검수가 치수 수정을 요구함","주거지, 상부 열주, 안쪽 회랑: 만드는 중","유적판 외벽: 사진 비교용"]
 
 def scenes():

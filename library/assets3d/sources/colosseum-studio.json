@@ -1,6 +1,41 @@
 {
 "project": "colosseum-studio",
 "models": {
+"건물/SM_colo_facade_2bay": {
+"name": "SM_colo_facade_2bay",
+"kind": "건물",
+"lods": {
+"0": {
+"file": "models/건물/SM_colo_facade_2bay/SM_colo_facade_2bay.glb",
+"triangles": 149988
+},
+"1": {
+"file": "models/건물/SM_colo_facade_2bay/SM_colo_facade_2bay_LOD1.glb",
+"triangles": 39967
+}
+},
+"status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
+"license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+"weak": [
+"외벽 5, 6번 칸. 타원의 이 자리 곡률이라 다른 자리에 이으면 조금 어긋난다",
+"잘린 양 옆면은 돌 속이 비어 검고 들쭉날쭉하다. 옆면이 보이지 않게 쓴다",
+"벽과 바깥 회랑의 기둥 줄까지만 있고 회랑 안벽, 볼트, 바닥은 없다",
+"난간벽 1.0 m, 돛대 9.4 m, 청동 방패의 모양과 배열은 추정",
+"그림이 1픽셀에 약 2 cm라 10 m 안쪽 근접에서는 돌결이 흐리다. 근접 촬영에는 원본 장면을 쓴다",
+"간략판(LOD1)은 기둥 밑동의 틈과 아치 몰딩의 뭉개짐이 보여 30 m 안쪽에서는 쓰지 않는다(그림을 보고 정한 기준)",
+"2층 이오니아식 기둥머리의 테두리가 거칠다. 근접에는 SM_colo_capital_ionic을 쓴다",
+"방패는 금속 재질이 아니라 색만 입힌 것이다"
+],
+"source": "colosseum-studio/tools/library_export.py",
+"size_m": [
+13.675,
+4.566,
+52.42
+],
+"title": "콜로세움 외벽 두 칸",
+"group": "고대 로마",
+"tags": "콜로세움 로마 고대 유적 외벽 아치 벽 기둥 트래버틴"
+},
 "건물/SM_colo_capital_corinthian": {
 "name": "SM_colo_capital_corinthian",
 "kind": "건물",
@@ -419,6 +454,40 @@
 "group": "고대 로마",
 "tags": "콜로세움 로마 고대 유적 조각상 석상 대리석 동상 신상 남자 망토"
 },
+"소품/SM_colo_statue_F": {
+"name": "SM_colo_statue_F",
+"title": "로마 조각상 F (베일 쓰고 접시 든 남자)",
+"group": "고대 로마",
+"tags": "콜로세움 로마 고대 유적 조각상 석상 대리석 동상 신상 남자 토가 베일 제사 접시",
+"kind": "소품",
+"lods": {
+"0": {
+"file": "models/소품/SM_colo_statue_F/SM_colo_statue_F.glb",
+"triangles": 60000
+},
+"1": {
+"file": "models/소품/SM_colo_statue_F/SM_colo_statue_F_LOD1.glb",
+"triangles": 15000
+},
+"2": {
+"file": "models/소품/SM_colo_statue_F/SM_colo_statue_F_LOD2.glb",
+"triangles": 4000
+}
+},
+"status": "원본 장면은 룩 테스트 14차 검수 합격(14개 구도의 그림 기준, docs/reviews/review_25.md). 낱개 변환본은 따로 독립 검수함(docs/reviews/review_27.md). 엔진에서 여는 시험은 하지 않음. 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
+"license": "재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움. 형상은 CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md",
+"weak": [
+"2.3 m 안팎. 콜로세움에 어떤 상이 있었는지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
+"멀리서 보는 용도. 토가 아래 치마 앞과 등의 자락은 가까이서 뜯긴 듯 어색하다",
+"치마 앞 아래쪽에 가는 검은 틈이 있고, 접시 든 손이 뭉툭하다. 가장 낮은 단계(LOD2)는 얼굴이 각져 먼 배경에만 쓴다"
+],
+"source": "colosseum-studio/tools/library_export.py",
+"size_m": [
+0.852,
+0.863,
+2.3
+]
+},
 "소품/SM_colo_statue_pedestal": {
 "name": "SM_colo_statue_pedestal",
 "kind": "소품",
@@ -617,6 +686,9 @@
 "models/건물/SM_colo_capital_pilaster/info.json",
 "models/건물/SM_colo_cavea_section/SM_colo_cavea_section.glb",
 "models/건물/SM_colo_cavea_section/info.json",
+"models/건물/SM_colo_facade_2bay/SM_colo_facade_2bay.glb",
+"models/건물/SM_colo_facade_2bay/SM_colo_facade_2bay_LOD1.glb",
+"models/건물/SM_colo_facade_2bay/info.json",
 "models/건물/SM_colo_titus_baths/SM_colo_titus_baths.glb",
 "models/건물/SM_colo_titus_baths/SM_colo_titus_baths_LOD1.glb",
 "models/건물/SM_colo_titus_baths/info.json",
@@ -655,6 +727,10 @@
 "models/소품/SM_colo_statue_E/SM_colo_statue_E_LOD1.glb",
 "models/소품/SM_colo_statue_E/SM_colo_statue_E_LOD2.glb",
 "models/소품/SM_colo_statue_E/info.json",
+"models/소품/SM_colo_statue_F/SM_colo_statue_F.glb",
+"models/소품/SM_colo_statue_F/SM_colo_statue_F_LOD1.glb",
+"models/소품/SM_colo_statue_F/SM_colo_statue_F_LOD2.glb",
+"models/소품/SM_colo_statue_F/info.json",
 "models/소품/SM_colo_statue_pedestal/SM_colo_statue_pedestal.glb",
 "models/소품/SM_colo_statue_pedestal/info.json",
 "textures/T_colo_capital_corinthian_BC.jpg",
@@ -671,6 +747,10 @@
 "textures/T_colo_cippus_B_N.jpg",
 "textures/T_colo_cippus_C_BC.jpg",
 "textures/T_colo_cippus_C_N.jpg",
+"textures/T_colo_facade_2bay_low_BC.jpg",
+"textures/T_colo_facade_2bay_low_N.jpg",
+"textures/T_colo_facade_2bay_up_BC.jpg",
+"textures/T_colo_facade_2bay_up_N.jpg",
 "textures/T_colo_mast_BC.jpg",
 "textures/T_colo_mast_N.jpg",
 "textures/T_colo_paving_lava_BC.jpg",
@@ -692,6 +772,8 @@
 "textures/T_colo_statue_D_N.jpg",
 "textures/T_colo_statue_E_BC.jpg",
 "textures/T_colo_statue_E_N.jpg",
+"textures/T_colo_statue_F_BC.jpg",
+"textures/T_colo_statue_F_N.jpg",
 "textures/T_colo_statue_pedestal_BC.jpg",
 "textures/T_colo_statue_pedestal_N.jpg",
 "textures/T_colo_titus_baths_roof_BC.jpg",
