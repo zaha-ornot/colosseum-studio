@@ -1,0 +1,29 @@
+{
+ "name": "SM_colo_cippus_A",
+ "kind": "거리시설",
+ "lods": {
+  "0": {
+   "file": "models/거리시설/SM_colo_cippus_A/SM_colo_cippus_A.glb",
+   "triangles": 24000
+  },
+  "1": {
+   "file": "models/거리시설/SM_colo_cippus_A/SM_colo_cippus_A_LOD1.glb",
+   "triangles": 6000
+  },
+  "2": {
+   "file": "models/거리시설/SM_colo_cippus_A/SM_colo_cippus_A_LOD2.glb",
+   "triangles": 1500
+  }
+ },
+ "status": "원본 모델은 룩 테스트 14차 검수 합격(docs/reviews/review_25.md). 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
+ "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+ "weak": [
+  "경계석. 구멍의 정확한 자리와 꺾쇠, 깨진 모양은 추정"
+ ],
+ "source": "colosseum-studio/tools/library_export.py",
+ "size_m": [
+  0.702,
+  0.651,
+  1.809
+ ]
+}

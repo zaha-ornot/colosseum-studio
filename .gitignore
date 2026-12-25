@@ -9,6 +9,7 @@
 !/new_assets/
 !/work/
 !/build/
+!/library/
 __pycache__/
 *.pyc
 *.blend1
@@ -47,3 +48,4 @@ __pycache__/
 !/work/research/statues/keijiro_ThreeDScans/
 /work/research/statues/keijiro_ThreeDScans/*_curvature.png
 /work/research/statues/keijiro_ThreeDScans/*_occlusion.png
+library/**/*.part

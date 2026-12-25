@@ -1,0 +1,29 @@
+{
+ "name": "SM_colo_capital_corinthian",
+ "kind": "건물",
+ "lods": {
+  "0": {
+   "file": "models/건물/SM_colo_capital_corinthian/SM_colo_capital_corinthian.glb",
+   "triangles": 60000
+  },
+  "1": {
+   "file": "models/건물/SM_colo_capital_corinthian/SM_colo_capital_corinthian_LOD1.glb",
+   "triangles": 15000
+  },
+  "2": {
+   "file": "models/건물/SM_colo_capital_corinthian/SM_colo_capital_corinthian_LOD2.glb",
+   "triangles": 4000
+  }
+ },
+ "status": "원본 모델은 룩 테스트 14차 검수 합격(docs/reviews/review_25.md). 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
+ "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+ "weak": [
+  "3층 반기둥용. 벽에 붙는 뒤쪽은 비어 있다"
+ ],
+ "source": "colosseum-studio/tools/library_export.py",
+ "size_m": [
+  1.311,
+  1.228,
+  0.973
+ ]
+}

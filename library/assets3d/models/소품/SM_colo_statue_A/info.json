@@ -1,0 +1,30 @@
+{
+ "name": "SM_colo_statue_A",
+ "kind": "소품",
+ "lods": {
+  "0": {
+   "file": "models/소품/SM_colo_statue_A/SM_colo_statue_A.glb",
+   "triangles": 60000
+  },
+  "1": {
+   "file": "models/소품/SM_colo_statue_A/SM_colo_statue_A_LOD1.glb",
+   "triangles": 15000
+  },
+  "2": {
+   "file": "models/소품/SM_colo_statue_A/SM_colo_statue_A_LOD2.glb",
+   "triangles": 4000
+  }
+ },
+ "status": "원본 모델은 룩 테스트 14차 검수 합격(docs/reviews/review_25.md). 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
+ "license": "CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md",
+ "weak": [
+  "2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정",
+  "멀리서 보는 용도"
+ ],
+ "source": "colosseum-studio/tools/library_export.py",
+ "size_m": [
+  0.939,
+  0.575,
+  2.303
+ ]
+}
