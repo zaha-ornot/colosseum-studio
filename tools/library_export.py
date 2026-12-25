@@ -16,7 +16,7 @@ A={
 "SM_colo_capital_pilaster":dict(kind="건물",src="city",obj="capital_L4_10",tri=(60000,15000,4000),px=2048,weak=["4층 벽기둥용. 벽에 붙는 뒤쪽은 비어 있다"]),
 "SM_colo_capital_ionic":dict(kind="건물",src="city",near=("^capitals_L2",6,1.1),tri=(30000,8000,2000),px=2048,weak=["2층 반기둥용. 벽에 붙는 뒤쪽은 비어 있다"]),
 "SM_colo_cavea_section":dict(kind="건물",src="arena",cut=(26,30),parts=[("low",r"^(seats_est|baltei_est|podium_est|podium_stairs_est|vomitoria_est|cavea_core)",(-3,60))],tri=(120000,45000),px=4096,weak=["관중석 네 칸 너비. 가운데의 약 1.3 m 턱, 둘째 줄 출입구 자리, 돌판 나누기, 좌석 색은 추정","뒷면은 없다"]),
-"SM_colo_titus_baths":dict(kind="건물",src="city",parts=[("wall",r"^X_titus_(brick|butt|relief|stone)",None),("roof",r"^X_titus_(roof|stucco)",None)],tri=(120000,40000,10000),px=4096,yaw=0,weak=["원경용. 100 m 안쪽에서는 쓰지 않는다","회랑의 높이와 마감, 부벽, 벽돌을 드러낸 것은 추정"]),
+"SM_colo_titus_baths":dict(kind="건물",src="city",parts=[("wall",r"^X_titus_(brick|butt|relief|stone)",None),("roof",r"^X_titus_(roof|stucco)",None)],tri=(120000,40000),px=4096,yaw=0,weak=["원경용. 100 m 안쪽에서는 쓰지 않는다","회랑의 높이와 마감, 부벽, 벽돌을 드러낸 것은 추정"]),
 **{f"SM_colo_cippus_{c}":dict(kind="거리시설",src="city",inst=("X_cippus_est",i,"X_staple_est"),tri=(24000,6000,1500),px=2048,weak=["경계석. 구멍의 정확한 자리와 꺾쇠, 깨진 모양은 추정"]) for i,c in enumerate("ABC")},
 **{f"SM_colo_statue_{c}":dict(kind="소품",src="city",stat=c,tri=(60000,15000,4000),px=2048,weak=["2.3 m 안팎. 누구의 상인지 자료가 없어 자세, 옷주름, 든 물건이 모두 추정","멀리서 보는 용도. 토가 아래 치마 앞과 등의 자락은 가까이서 어색하다" if c in"DF" else "멀리서 보는 용도"],lic="CC0 스캔(Athena, Hermes: Oliver Laric, 저해상 판 Keijiro Takahashi, github.com/keijiro/ThreeDScans)을 고치고 직접 만든 형상을 더함. 근거의 한계는 colosseum-studio/docs/CREDITS.md") for c in"ABCDEF"},
 "SM_colo_statue_pedestal":dict(kind="소품",src="city",obj="X_pedestal_L2_5",tri=(116,),px=1024,weak=["조각상 받침"]),

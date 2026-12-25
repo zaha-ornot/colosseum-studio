@@ -1,0 +1,26 @@
+{
+ "name": "SM_colo_cavea_section",
+ "kind": "건물",
+ "lods": {
+  "0": {
+   "file": "models/건물/SM_colo_cavea_section/SM_colo_cavea_section.glb",
+   "triangles": 110015
+  },
+  "1": {
+   "file": "models/건물/SM_colo_cavea_section/SM_colo_cavea_section_LOD1.glb",
+   "triangles": 45000
+  }
+ },
+ "status": "원본 모델은 룩 테스트 14차 검수 합격(docs/reviews/review_25.md). 치수표 등급 C와 X(추정) 포함: 사용자 승인 전",
+ "license": "자체 제작 형상. 재질 그림은 ambientCG(Travertine, Marble)와 Poly Haven의 CC0 자료로 구움",
+ "weak": [
+  "관중석 네 칸 너비. 가운데의 약 1.3 m 턱, 둘째 줄 출입구 자리, 돌판 나누기, 좌석 색은 추정",
+  "뒷면은 없다"
+ ],
+ "source": "colosseum-studio/tools/library_export.py",
+ "size_m": [
+  24.683,
+  46.676,
+  38.818
+ ]
+}
