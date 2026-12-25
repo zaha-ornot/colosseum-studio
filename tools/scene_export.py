@@ -55,7 +55,9 @@ def bake(part):
         L.append(o)
     assert L,part
     keep=set(L);far=re.compile(r"^X_(swveg|veg|wveg|bars|staple|collar)")
-    D.batch_remove([o for o in D.objects if o not in keep and (o.type!="MESH" or far.match(o.name) or o.hide_render)]);D.batch_remove([m for m in D.meshes if not m.users])
+    bx=[bb(o) for o in L];lo=np.min([b[0] for b in bx],0)-2.5;hi=np.max([b[1] for b in bx],0)+2.5   # 그늘 계산에는 2.5 m 안의 이웃만 남긴다(메모리)
+    away=lambda o:(bb(o)[1]<lo).any() or (bb(o)[0]>hi).any()
+    D.batch_remove([o for o in D.objects if o not in keep and (o.type!="MESH" or far.match(o.name) or o.hide_render or away(o))]);D.batch_remove([m for m in D.meshes if not m.users])
     tris=lambda me:(me.calc_loop_triangles(),len(me.loop_triangles))[1]
     N=[]   # 굳힌 사본. 물체마다 줄여야 무늬 좌표(flat)와 재질 자리가 섞이지 않는다
     tot=sum(tris(o.data) for o in L);r=a["tri"]/tot
